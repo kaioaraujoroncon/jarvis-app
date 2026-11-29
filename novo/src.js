@@ -14,7 +14,8 @@ const ORD = { atrasado: 0, chegando: 1, no_prazo: 2 };
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
 
-const S = { tab: 'hoje', office: 'todos', esc: [], bots: [], itens: [], xp: 0, msgs: [], chat: null, day: null, user: null, ch: null };
+const S = { tab: 'hoje', office: 'todos', esc: [], bots: [], itens: [], todos: [], marcas: {}, feitas: [], pend: { open: null }, xp: 0, msgs: [], chat: null, day: null, user: null, ch: null };
+const somaDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.k); toast.k = setTimeout(() => el.classList.remove('show'), 1600); }
 const nivel = (xp) => Math.floor(xp / 100) + 1;
@@ -49,6 +50,16 @@ async function carregar() {
   S.esc = e.data; S.bots = b.data;
   S.itens = i.data.filter((t) => t.status !== 'fechado');
   S.xp = x.data.reduce((s, r) => s + (r.pontos || 0), 0);
+  const seteDias = new Date(Date.now() - 7 * 864e5).toISOString();
+  const [td, mc, fe] = await Promise.all([
+    sb.from('itens_situacao').select('id,bot_id,titulo,prazo,xp,situacao,status,escritorio_id,bot_nome,bot_emoji').eq('ativo', true).neq('status', 'fechado'),
+    sb.from('pendencia_marcas').select('item_id,grupo,revisar_em,nota'),
+    sb.from('itens').select('id,titulo,bot_id,respondido_em').eq('status', 'fechado').gte('respondido_em', seteDias).order('respondido_em', { ascending: false }).limit(30),
+  ]);
+  S.marcas = {}; (mc.data || []).forEach((m) => { S.marcas[m.item_id] = m; });
+  S.todos = (td.data || []);
+  S.feitas = (fe.data || []).map((f) => ({ id: f.id, titulo: f.titulo, bot: botDe(f.bot_id)?.nome || '', em: f.respondido_em }));
+  S.itens = S.itens.filter((t) => !S.marcas[t.id]);
 }
 async function carregarMsgs() {
   const r = await sb.from('conversa_mensagens').select('id,bot_id,autor,texto,status,criado_em').order('criado_em', { ascending: false }).limit(400);
@@ -97,6 +108,71 @@ function telaHoje() {
   ${its.filter((t) => t.status !== 'respondido').slice(0, 5).map(linhaItem).join('') || '<div class="empty">Nada novo pedindo você.</div>'}
   ${its.some((t) => t.status === 'respondido') ? `<div class="secth"><h2>Em andamento</h2><span class="small muted">${its.filter((t) => t.status === 'respondido').length} já respondidas</span></div>${its.filter((t) => t.status === 'respondido').slice(0, 6).map(linhaItem).join('')}` : ''}
   <a class="campus" href="../campus/"><img src="campus.jpg" alt="Campus da escola visto de cima"><div><span><b style="display:block;font-size:14px">Entrar no escritório</b><span style="font-size:12px;color:#C9C7C1">${S.bots.length} na equipe</span></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></a>`;
+}
+const ordPrazo = (a, b) => String(a.prazo || '9999').localeCompare(String(b.prazo || '9999'));
+function painelPend(it) {
+  const m = S.marcas[it.id] || {};
+  return `<div style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ac" data-pa="feito" data-pid="${esc(it.id)}" style="min-height:40px">✓ Feito</button>
+      <button class="btn" data-pa="marcar" data-g="aguardando" data-pid="${esc(it.id)}" style="min-height:40px;background:var(--card);color:var(--ink);border:1px solid var(--line)">Aguardando terceiros</button>
+      <button class="btn" data-pa="marcar" data-g="futuro" data-pid="${esc(it.id)}" style="min-height:40px;background:var(--card);color:var(--ink);border:1px solid var(--line)">Pra mais tarde</button>
+      ${m.grupo ? `<button class="btn" data-pa="marcar" data-g="" data-pid="${esc(it.id)}" style="min-height:40px;background:var(--card);color:var(--ink);border:1px solid var(--line)">Tirar da lista</button>` : ''}
+    </div>
+    <label style="display:grid;gap:4px;margin-top:12px;font-size:13px;font-weight:700;color:var(--mut)">Minha resposta
+      <textarea id="pr-t-${esc(it.id)}" rows="2" maxlength="2000" style="font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff"></textarea></label>
+    <button class="btn" data-pa="responder" data-pid="${esc(it.id)}" style="margin-top:8px;min-height:40px">Salvar resposta</button>
+    <div style="display:flex;gap:8px;align-items:end;margin-top:12px;flex-wrap:wrap">
+      <label style="display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mut)">Adiar para
+        <input type="date" id="pr-d-${esc(it.id)}" min="${hojeISO()}" style="font:inherit;font-size:16px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:#fff"></label>
+      <button class="btn" data-pa="adiar" data-pid="${esc(it.id)}" style="min-height:40px">Adiar</button>
+    </div>
+    <label style="display:grid;gap:4px;margin-top:10px;font-size:13px;font-weight:700;color:var(--mut)">Revisar em (para aguardando ou pra mais tarde)
+      <input type="date" id="pr-r-${esc(it.id)}" value="${esc(m.revisar_em || '')}" style="font:inherit;font-size:16px;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:#fff"></label>
+  </div>`;
+}
+function linhaPend(it) {
+  const b = botDe(it.bot_id), m = S.marcas[it.id] || {}, s = SIT[it.situacao] || SIT.no_prazo;
+  const resp = S.resp?.[it.id];
+  const aberto = S.pend.open === it.id;
+  const revisar = m.revisar_em ? ` · revisar ${fmtData(m.revisar_em)}` : '';
+  return `<div class="row" style="align-items:flex-start;flex-wrap:wrap"><button data-pa="abrir" data-pid="${esc(it.id)}" style="all:unset;cursor:pointer;display:block;flex:1;min-width:0;padding:4px 0">
+      <div class="t">${esc(it.titulo || 'Sem título')}</div>
+      <div class="m" style="color:${s.c}">${esc((b?.nome || it.bot_nome || '') + ' · ' + quando(it) + revisar)}</div>
+      ${resp && resp !== 'adiar' && resp !== '[feito]' ? `<div class="m muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Você respondeu: ${esc(String(resp).slice(0, 90))}</div>` : ''}
+    </button>${aberto ? '<div style="width:100%">' + painelPend(it) + '</div>' : ''}</div>`;
+}
+function telaPendencias() {
+  const hj = hojeISO(), em7 = somaDias(hj, 7);
+  const todos = S.todos.slice().sort(ordPrazo);
+  const livres = todos.filter((x) => !S.marcas[x.id]);
+  const grupo = (g) => todos.filter((x) => S.marcas[x.id]?.grupo === g).sort((a, b) => String(S.marcas[a.id].revisar_em || '9').localeCompare(String(S.marcas[b.id].revisar_em || '9')));
+  const sec = (t, arr) => arr.length ? `<div class="secth"><h2>${t}</h2><span class="small muted">${arr.length}</span></div>${arr.map(linhaPend).join('')}` : '';
+  const atras = livres.filter((x) => x.prazo && x.prazo < hj);
+  const semana = livres.filter((x) => x.prazo && x.prazo >= hj && x.prazo <= em7);
+  const depois = livres.filter((x) => !x.prazo || x.prazo > em7);
+  return `<div class="top"><h1>Pendências</h1><span class="pill">${todos.length} abertas</span></div>
+  <p class="say">Confira, responda e combine as datas. O que você marcar como aguardando ou pra mais tarde sai do Meu dia e fica aqui.</p>
+  ${sec('Atrasadas', atras)}${sec('Esta semana', semana)}${sec('Aguardando terceiros', grupo('aguardando'))}${sec('Pra mais tarde', grupo('futuro'))}${sec('Depois', depois)}
+  ${todos.length ? '' : '<div class="empty">Nada pendente. Tudo em dia.</div>'}
+  ${S.feitas.length ? `<div class="secth"><h2>Feitas nos últimos 7 dias</h2><span class="small muted">${S.feitas.length}</span></div>${S.feitas.map((f) => `<div class="row"><div class="av" style="background:var(--okBg)">✓</div><div class="grow"><div class="t" style="text-decoration:line-through;color:var(--mut)">${esc(f.titulo)}</div><div class="m muted">${esc(f.bot)} · ${new Date(f.em).toLocaleDateString('pt-BR')}</div></div></div>`).join('')}` : ''}`;
+}
+async function pendAcao(t) {
+  const a = t.dataset.pa, id = t.dataset.pid;
+  try {
+    if (a === 'abrir') { S.pend.open = S.pend.open === id ? null : id; render(); return; }
+    if (a === 'feito') { const r = await sb.rpc('campus_confirmar_item', { p_item: id, p_obs: 'feito pelo app (pendências)' }); if (r.error) throw r.error; S.xp = r.data?.xp_total ?? S.xp; S.todos = S.todos.filter((x) => x.id !== id); S.itens = S.itens.filter((x) => x.id !== id); S.pend.open = null; toast('Feito'); }
+    if (a === 'marcar') { const g = t.dataset.g || null, rv = document.getElementById('pr-r-' + id)?.value || null;
+      const r = await sb.rpc('pendencia_marcar', { p_item: id, p_grupo: g, p_revisar: g ? rv : null, p_nota: null }); if (r.error) throw r.error;
+      if (g) { S.marcas[id] = { item_id: id, grupo: g, revisar_em: rv }; S.itens = S.itens.filter((x) => x.id !== id); } else delete S.marcas[id];
+      S.pend.open = null; toast(g === 'aguardando' ? 'Marcada: aguardando terceiros' : g === 'futuro' ? 'Marcada: pra mais tarde' : 'Voltou pra lista'); }
+    if (a === 'responder') { const v = document.getElementById('pr-t-' + id).value.trim(); if (!v) { toast('Escreva a resposta'); return; }
+      const r = await sb.rpc('pendencia_responder', { p_item: id, p_texto: v }); if (r.error) throw r.error; S.resp[id] = v; toast('Resposta salva · vai pro Notion'); }
+    if (a === 'adiar') { const d = document.getElementById('pr-d-' + id).value; if (!d) { toast('Escolha a data'); return; }
+      const r = await sb.rpc('pendencia_adiar', { p_item: id, p_para: d, p_motivo: null }); if (r.error) throw r.error;
+      const it = S.todos.find((x) => x.id === id); if (it) it.prazo = d; const j = S.itens.find((x) => x.id === id); if (j) j.prazo = d; S.pend.open = null; toast('Adiada para ' + fmtData(d)); }
+  } catch (err) { toast('Não salvou: ' + (err.message || err)); }
+  render();
 }
 function telaAgenda() {
   const hoje = hojeISO(); if (!S.day) S.day = hoje;
@@ -172,7 +248,7 @@ function render() {
   nav.hidden = false;
   nav.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
   nav.style.display = S.tab === 'conversas' && S.chat ? 'none' : '';
-  main.innerHTML = { hoje: telaHoje, agenda: telaAgenda, conversas: telaConversas, voce: telaVoce }[S.tab]();
+  main.innerHTML = { hoje: telaHoje, agenda: telaAgenda, pendencias: telaPendencias, conversas: telaConversas, voce: telaVoce }[S.tab]();
   const c = $('#chat'); if (c) scrollTo(0, document.body.scrollHeight);
   const f = $('#send'); if (f) f.onsubmit = enviar;
 }
@@ -200,6 +276,7 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.office) { S.office = t.dataset.office; render(); }
   else if (t.dataset.day) { S.day = t.dataset.day; render(); }
   else if (t.dataset.meudia !== undefined) MD.abrir();
+  else if (t.dataset.pa) pendAcao(t);
   else if (t.dataset.ok) confirmar(t.dataset.ok, t);
   else if (t.dataset.chat !== undefined) { S.chat = t.dataset.chat; render(); }
   else if (t.dataset.back !== undefined) { S.chat = null; render(); }
@@ -209,7 +286,7 @@ async function iniciar(sess) {
   S.user = sess.user; main.innerHTML = '<p class="muted">Carregando seus dados…</p>';
   try { await Promise.all([carregar(), carregarMsgs()]); }
   catch (err) { main.innerHTML = `<h1>Ops</h1><p class="say">Não consegui ler o banco agora.</p><p class="err">${esc(err.message || err)}</p><button class="btn" onclick="location.reload()">Tentar de novo</button>`; return; }
-  const h = location.hash.slice(1); if (['hoje', 'agenda', 'conversas', 'voce'].includes(h)) S.tab = h;
+  const h = location.hash.slice(1); if (['hoje', 'agenda', 'pendencias', 'conversas', 'voce'].includes(h)) S.tab = h;
   MD = criarMeuDia(sb, { onXP: (x) => { S.xp = x; }, onChange: (c) => Object.assign(MDN, c), onClose: () => carregar().then(render).catch(() => render()) });
   MD.atualizar().then(() => { if (S.tab === 'hoje' || S.tab === 'agenda') render(); });
   if (h === 'meudia') MD.abrir();
