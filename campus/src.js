@@ -650,14 +650,17 @@ const SALA_AREA={gestao:'coord',comercial:'marketing',dinheiro:'financeiro',manu
 const hashN=s=>{ let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); };
 function withTimeout(p,ms){ return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('tempo esgotado')),ms))]); }
 async function loadLive(){
-  const [esc,bots,its,resps,xpr,mods]=await Promise.all([
+  const [esc,bots,its,resps,xpr,mods,marc]=await Promise.all([
     sb.from('escritorios').select('id,nome,emoji,cor,tipo,ordem').order('ordem'),
     sb.from('bots').select('id,nome,emoji,sala,tipo,cor,missao,modelo_slug,escritorio_id,area_id,visual').eq('ativo',true),
     sb.from('itens_situacao').select('id,bot_id,titulo,prazo,xp,situacao,status,escritorio_id').eq('ativo',true).in('situacao',['atrasado','chegando','no_prazo']),
     sb.from('respostas').select('item_id,resposta,extra,criado_em').order('criado_em',{ascending:false}).limit(600),
     sb.from('xp_eventos').select('pontos'),
-    sb.from('agente_modelos').select('slug,nome,emoji,divisao').order('nome')]);
+    sb.from('agente_modelos').select('slug,nome,emoji,divisao').order('nome'),
+    sb.from('pendencia_marcas').select('item_id')]);
   for(const r of [esc,bots,its,xpr]) if(r.error) throw r.error;
+  const MARCADAS=new Set(((marc&&marc.data)||[]).map(m=>m.item_id));
+  its.data=its.data.filter(i=>!MARCADAS.has(i.id));
   MODELOS=mods.data||[]; const RESP={}; (resps&&resps.data||[]).forEach(r=>{ if(!RESP[r.item_id]) RESP[r.item_id]=(r.resposta==='texto'||!r.resposta)?(r.extra||''):r.resposta; });
   for(const k of Object.keys(OFFICES)) delete OFFICES[k];
   for(const e of esc.data){
