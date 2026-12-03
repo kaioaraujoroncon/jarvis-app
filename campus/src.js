@@ -40,10 +40,10 @@ const OFFICES = {
     ]},
 };
 const ROOMNAMES = {
-  escola:{bib:'Biblioteca',coord:'Coordenação pedagógica',cafe:'Refeitório & café',secretaria:'Secretaria',lobby:'Recepção',prof:'Sala dos professores',
+  escola:{bib:'Biblioteca',coord:'Coordenação pedagógica',cafe:'Refeitório & café',cozinha:'Cozinha',secretaria:'Secretaria',lobby:'Recepção',prof:'Sala dos professores',
     financeiro:'Financeiro',reuniao:'Sala de reunião',lounge:'Lounge',marketing:'Marketing & comercial',foco:'Ilha de foco',operacoes:'Manutenção & operações',
     diretoria:'Diretoria',conselho:'Sala do conselho',ia:'Jarvis · Central de IA',deck:'Terraço'},
-  pessoal:{bib:'Biblioteca',coord:'Agenda & rotina',cafe:'Cozinha & café',secretaria:'Casa & documentos',lobby:'Entrada',prof:'Estúdio',
+  pessoal:{bib:'Biblioteca',coord:'Agenda & rotina',cafe:'Cozinha & café',cozinha:'Cozinha',secretaria:'Casa & documentos',lobby:'Entrada',prof:'Estúdio',
     financeiro:'Investimentos',reuniao:'Sala de reunião',lounge:'Lounge',marketing:'Relógios',foco:'Ilha de foco',operacoes:'Aviação',
     diretoria:'Seu escritório',conselho:'Sala de projetos',ia:'Jarvis · Central de IA',deck:'Terraço'},
 };
@@ -137,7 +137,7 @@ const frameC = '#e5e7eb';
 const seats = []; const roomsAt=[[],[],[]]; const roomLabels=[];
 
 const FLOORPLAN = [
- [ {k:'bib',x0:-22,x1:-12,s:-1,t:'lib',c:'#d6b48a'},{k:'coord',x0:-12,x1:-3,s:-1,t:'desks',c:'#c7d2fe'},{k:'cafe',x0:3,x1:22,s:-1,t:'cafe',c:'#e8c9a0'},
+ [ {k:'bib',x0:-22,x1:-12,s:-1,t:'lib',c:'#d6b48a'},{k:'coord',x0:-12,x1:-3,s:-1,t:'desks',c:'#c7d2fe'},{k:'cafe',x0:3,x1:12,s:-1,t:'cafe',c:'#e8c9a0'},{k:'cozinha',x0:12,x1:22,s:-1,t:'kitchen',c:'#fef3c7'},
    {k:'secretaria',x0:-22,x1:-4,s:1,t:'desks',c:'#fde2c4'},{k:'lobby',x0:-4,x1:4,s:1,t:'lobby',c:'#ececec',open:true},{k:'prof',x0:4,x1:22,s:1,t:'lounge',c:'#d9f99d'} ],
  [ {k:'financeiro',x0:-22,x1:-3,s:-1,t:'desks',c:'#bbf7d0'},{k:'reuniao',x0:3,x1:13,s:-1,t:'meet',c:'#ddd6fe'},{k:'lounge',x0:13,x1:22,s:-1,t:'lounge',c:'#fecdd3'},
    {k:'marketing',x0:-22,x1:-6,s:1,t:'desks',c:'#fed7aa'},{k:'foco',x0:-6,x1:6,s:1,t:'bench',c:'#e0f2fe'},{k:'operacoes',x0:6,x1:22,s:1,t:'desks',c:'#e5e7eb'} ],
@@ -167,6 +167,9 @@ function furnish(g,f,r){
   if(r.t==='dir'){ const s=desk(g,f,cx-4,cz-1,0,r.k); s.kaio=true; desk(g,f,cx+3,cz-1,0,r.k); sofa(g,cx,cz+3.2,Math.PI,'#78350f'); box(g,1.6,.4,.8,'#d6d3d1',cx,0,cz+1.8); box(g,6,2.2,.4,'#7c5a3a',cx,0,Z0+.4); plant(g,r.x0+.8,Z0+.8,1.3); plant(g,r.x1-.8,Z0+.8,1.3); }
   if(r.t==='meet'){ const L=Math.min(w-4,9); box(g,L,.08,2,'#f5f5f4',cx,.74,cz); box(g,L-.6,.74,.3,'#9ca3af',cx,0,cz); for(let x=cx-L/2+.7;x<=cx+L/2-.6;x+=1.2){ chairOnly(g,f,x,cz-1.4,0,r.k); chairOnly(g,f,x,cz+1.4,Math.PI,r.k);} box(g,4,2,.1,mat('#0f172a',{emissive:'#1e3a8a',emissiveIntensity:.3}),cx,1,r.s<0?Z0+.3:Z1-.3); }
   if(r.t==='cafe'){ box(g,8,1.05,.9,'#78350f',cx,0,Z0+1); box(g,8,.06,1,'#f5f5f4',cx,1.05,Z0+1); for(let x=r.x0+3;x<r.x1-1.5;x+=3.2) for(let z=zA+3;z<zB;z+=3){ cyl(g,.6,.6,.06,'#f5f5f4',x,.74,z,16); cyl(g,.06,.06,.74,'#57534e',x,0,z,6); chairOnly(g,f,x-.9,z,Math.PI/2,r.k,'#f59e0b'); chairOnly(g,f,x+.9,z,-Math.PI/2,r.k,'#f59e0b'); } }
+  if(r.t==='kitchen'){ box(g,w-3,.95,.8,'#e5e7eb',cx-.8,0,Z0+1); box(g,w-3,.06,.9,'#94a3b8',cx-.8,.95,Z0+1); for(let i=0;i<4;i++) box(g,.5,.03,.5,'#111827',r.x0+1.8+(i%2)*.8,1.01,Z0+.8+Math.floor(i/2)*.0); box(g,1.2,2.1,.9,'#f8fafc',r.x1-1.2,0,Z0+1); box(g,.05,.9,.05,'#94a3b8',r.x1-1.75,.9,Z0+1.5);
+    box(g,3,.9,1.1,'#fde68a',cx,0,cz-1.7); box(g,3.2,.06,1.25,'#f5f5f4',cx,.9,cz-1.7); [-.9,.9].forEach(dx=>cyl(g,.25,.25,.06,'#f59e0b',cx+dx*1.2,.55,cz-.5,12));
+    [-3,3].forEach(dx=>desk(g,f,cx+dx,-4.9,0,r.k)); plant(g,r.x0+.8,-3.2,1.1); plant(g,r.x1-.8,-3.2,1.1); }
   if(r.t==='lib'){ for(let x=r.x0+1;x<r.x1-.8;x+=2.1) { box(g,1.9,2.4,.5,'#7c5a3a',x+.95,0,Z0+.4); for(let k=0;k<4;k++) box(g,1.7,.35,.35,['#ef4444','#3b82f6','#eab308','#22c55e'][k],x+.95,.25+k*.55,Z0+.5,{cast:false}); } box(g,4,.08,1.6,'#d6b48a',cx,.74,cz+1); for(let i=-1;i<=1;i++){ chairOnly(g,f,cx+i*1.3,cz,0,r.k); chairOnly(g,f,cx+i*1.3,cz+2,Math.PI,r.k);} }
   if(r.t==='lounge'){ sofa(g,cx-2.5,cz,Math.PI/2,'#0ea5e9'); sofa(g,cx+2.5,cz,-Math.PI/2,'#0ea5e9'); box(g,2,.4,1,'#f5f5f4',cx,0,cz); plant(g,r.x0+.8,cz,1.2); plant(g,r.x1-.8,cz,1.2); box(g,3,1.7,.1,mat('#111827',{emissive:'#334155',emissiveIntensity:.3}),cx,.8,r.s<0?Z0+.3:Z1-.3); }
   if(r.t==='bench'){ for(let x=r.x0+2;x<r.x1-1.5;x+=2.6){ desk(g,f,x,cz-1,0,r.k); desk(g,f,x,cz+1.6,Math.PI,r.k);} }
@@ -710,7 +713,7 @@ async function confirmTask(b,k,btn){
   k[3]=true; const lv0=Math.floor(xp/100)+1, ganho=Math.max(0,(r.data.xp_total||xp)-xp); xp=r.data.xp_total??xp; renderXP(); const lv=Math.floor(xp/100)+1; toast(lv>lv0?'Nível '+lv+'!':ganho?'+'+ganho+' XP':'Confirmado'); return true;
 }
 function formAgente(){
-  const salas=[...new Set(seats.filter(s=>s.scr&&!s.kaio).map(s=>s.room)),'diretoria'];
+  const salas=[...new Set([...seats.filter(s=>s.scr&&!s.kaio).map(s=>s.room),'diretoria'])];
   openSheet(`<h2>Adicionar à equipe</h2><div class="sub">${esc(OFFICES[office].nome)}</div>
   <form id="fa" class="form"><label>Tipo<select id="at"><option value="bot">Agente de IA</option><option value="pessoa">Pessoa</option></select></label>
   <label>Nome<input id="an" required maxlength="40" autocomplete="off" placeholder="ex.: Criadora de conteúdo"></label>
