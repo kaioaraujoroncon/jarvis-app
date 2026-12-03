@@ -53,9 +53,9 @@ let office = 'escola', xp = 220;
 const canvas = document.getElementById('c');
 const MOBILE = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints>1 && innerWidth<900);
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'default'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 canvas.addEventListener('webglcontextlost',e=>{ e.preventDefault(); const l=document.createElement('div'); l.id='load'; l.innerHTML='<div style="padding:24px;text-align:center">O 3D foi pausado pelo aparelho (memória).<br><button onclick="location.reload()" style="margin-top:12px;padding:10px 18px;border-radius:12px;border:0;font-weight:700">Recarregar</button></div>'; document.body.appendChild(l); });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; let shadowTick = 0;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#a9dcf7'); scene.fog = new THREE.Fog('#a9dcf7', 180, 420);
@@ -441,9 +441,13 @@ function tap(e){
   const ud=hit.object.userData;
   if(ud.agent && !ud.agent.npc && !ud.agent.staff && !ud.agent.isPlayer){ openBot(ud.agent); return; }
   if(ud.seat){ if(view<0) { setView(ud.seat.f); return; } if(ud.seat.who&&ud.seat.who!==player){ toast('Mesa ocupada'); return; } sitAt(player,ud.seat); player.then2=()=>openDesk(); hideHint(); return; }
-  if(ud.floor!==undefined){ if(view<0){ setView(2); return; } const p=hit.point; goTo(player,{f:ud.floor,x:THREE.MathUtils.clamp(p.x,X0+.6,X1-.6),z:THREE.MathUtils.clamp(p.z,Z0+.6,Z1-.6),o:false}); hideHint(); return; }
-  if(ud.ground){ const p=hit.point; if(inBuilding(p.x,p.z)) return; goTo(player,{f:0,x:p.x,z:p.z,o:true}); hideHint(); }
+  if(ud.floor!==undefined){ if(view<0){ setView(2); return; } const p=hit.point; clickMark(p); goTo(player,{f:ud.floor,x:THREE.MathUtils.clamp(p.x,X0+.6,X1-.6),z:THREE.MathUtils.clamp(p.z,Z0+.6,Z1-.6),o:false}); hideHint(); return; }
+  if(ud.ground){ const p=hit.point; if(inBuilding(p.x,p.z)) return; clickMark(p); goTo(player,{f:0,x:p.x,z:p.z,o:true}); hideHint(); }
 }
+const clickMarks=[]; const MARK_RING=new THREE.RingGeometry(.55,.75,32), MARK_DOT=new THREE.CircleGeometry(.14,16);
+function clickMark(p){ const g=new THREE.Group(); const m1=new THREE.MeshBasicMaterial({color:'#4ade80',transparent:true,opacity:.95,depthTest:false,side:THREE.DoubleSide}), m2=m1.clone();
+  const r=new THREE.Mesh(MARK_RING,m1), d=new THREE.Mesh(MARK_DOT,m2); r.rotation.x=d.rotation.x=-Math.PI/2; r.renderOrder=d.renderOrder=999; g.add(r,d); g.position.set(p.x,p.y+.08,p.z); scene.add(g); clickMarks.push({g,r,d,m1,m2,t:0}); }
+function markStep(dt){ for(let i=clickMarks.length-1;i>=0;i--){ const k=clickMarks[i]; k.t+=dt; const u=Math.min(1,k.t/.7); k.r.scale.setScalar(2.2-1.5*(1-Math.pow(1-u,3))); k.m1.opacity=.95*(1-u*u); k.m2.opacity=.95*(1-u); if(u>=1){ scene.remove(k.g); k.m1.dispose(); k.m2.dispose(); clickMarks.splice(i,1); } } }
 const hintEl=document.getElementById('hint'); function hideHint(){ hintEl.style.opacity=0; }
 
 /* ================= PAINÉIS ================= */
@@ -788,6 +792,7 @@ function loop(){
   OUT.forEach(r=>placeC(r.el,r.pos,view<0||far>60||follow));
   if(++actTick%6===0) updateAction();
   pessoaAgents.forEach(a=>place(a.tag,a.m.g.position.clone().setY(a.m.g.position.y+(a.sit?2.1:2.5)),a.m.g.visible));
+  if(++shadowTick%3===0) renderer.shadowMap.needsUpdate=true; markStep(dt);
   renderer.render(scene,camera); requestAnimationFrame(loop);
 }
 const SCR_ON=mat('#38bdf8',{emissive:'#0ea5e9',emissiveIntensity:.9}), SCR_OFF=mat('#1f2937');
