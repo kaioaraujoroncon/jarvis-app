@@ -409,7 +409,7 @@ player=spawn({isPlayer:true,nome:'Você',o:false,f:2,x:-14,z:-6,speed:2.6,look:{
 
 /* ================= RÓTULOS HTML ================= */
 const labelsEl=document.getElementById('labels');
-roomLabels.forEach(r=>{ const e=document.createElement('div'); e.className='room'; labelsEl.appendChild(e); r.el=e; });
+roomLabels.forEach(r=>{ const e=document.createElement('div'); e.className='room'; e.style.pointerEvents='auto'; e.style.cursor='pointer'; e.onclick=ev=>{ ev.stopPropagation(); openSala(r.k); }; labelsEl.appendChild(e); r.el=e; });
 const OUT=[['Quadra society',47,3,FZ0-4],['Quadra de tênis',TX,3,TZ-9],['Parque',PX,4,PZ-24],['Beach play',PX+10,2,PZ+16],['Estacionamento',PKX,2,PKZ],['Entrada',0,3,18]].map(([t,x,y,z])=>{ const e=document.createElement('div'); e.className='room out'; e.textContent=t; labelsEl.appendChild(e); return {el:e,pos:new THREE.Vector3(x,y,z)}; });
 player.tag=document.createElement('div'); player.tag.className='tag me'; player.tag.innerHTML='<i></i>Você'; labelsEl.appendChild(player.tag);
 const v=new THREE.Vector3();
@@ -730,13 +730,35 @@ function formAgente(){
     if(r.error){ document.getElementById('amsg').textContent='Não salvou: '+r.error.message; return; }
     closeSheet(); toast(nome+' entrou na equipe'); await goLive(); };
 }
+let salaTimer=null;
+function openSala(k){
+  if(!LIVE){ toast('Entre para falar com o setor'); return; }
+  const eq=botAgents.filter(a=>a.sala===k&&!a.tennis), pes=pessoaAgents.filter(a=>a.sala===k), lead=eq.find(a=>a.tipo!=='pessoa');
+  const nomeSala=ROOMNAMES[office]?.[k]||k;
+  if(!lead){ openSheet(`<h2>${esc(nomeSala)}</h2><div class="sub">Setor sem agente</div><div class="note">Adicione um agente de IA nesta sala (botão + / Adicionar à equipe) para poder passar pendências ao setor.</div>`); return; }
+  const lid=(lead.ids&&lead.ids[0])||lead.id, membros=[...eq,...pes];
+  openSheet(`<h2>🏢 ${esc(nomeSala)}</h2><div class="sub">Setor · ${membros.length} na equipe</div>
+   <div class="note" style="margin:6px 0 10px">${membros.map(a=>esc((a.emo||'👤')+' '+a.nome)).join(' · ')}</div>
+   <div class="sub" style="margin:6px 0">Falar com o setor inteiro · ${esc(lead.nome)} divide as tarefas</div><div id="sc2" class="lc"></div>
+   <form id="scf" class="lcf" style="margin-bottom:14px"><label style="flex:1;display:flex"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Mensagem</span><input id="sci" maxlength="4000" autocomplete="off" placeholder="Passe as pendências do setor"></label><button class="btn" type="submit">Enviar</button></form>`);
+  clearInterval(salaTimer);
+  const box=document.getElementById('sc2');
+  const load=async()=>{ if(!document.getElementById('sc2')){ clearInterval(salaTimer); return; }
+    const r=await sb.from('conversa_mensagens').select('autor,texto,status,criado_em').eq('sala',k).eq('escritorio_id',office).order('criado_em',{ascending:false}).limit(8); if(r.error) return;
+    const ms=r.data.reverse(), ult=ms[ms.length-1], esp=ult&&ult.autor==='kaio'&&['pendente','lendo'].includes(ult.status);
+    box.innerHTML=ms.map(m=>`<div class="lb ${m.autor==='kaio'?'me':''}">${esc(m.texto)}</div>`).join('')+(esp?`<div class="lb w">${esc(lead.nome)} está organizando o setor…</div>`:'')||'<div class="note">Mande a primeira mensagem para o setor.</div>'; box.scrollTop=box.scrollHeight; };
+  load(); salaTimer=setInterval(load,3000);
+  document.getElementById('scf').onsubmit=async e=>{ e.preventDefault(); const i=document.getElementById('sci'), t=i.value.trim(); if(!t) return; i.value='';
+    const u=(await sb.auth.getUser()).data.user; const r=await sb.from('conversa_mensagens').insert({user_id:u.id,escritorio_id:office,bot_id:lid,autor:'kaio',texto:t,sala:k});
+    if(r.error){ toast('Não enviou'); i.value=t; return; } load(); };
+}
 let chatTimer=null;
 async function liveChat(b){
   clearInterval(chatTimer);
   const anchor=sc.querySelector('.say')||sc.querySelector('.sub'); const ehPessoa=b.tipo==='pessoa'; anchor.insertAdjacentHTML('afterend',`<div class="sub" style="margin:6px 0 6px">${ehPessoa?'Recados para '+esc(b.nome)+' · ela lê quando entrar no Jarvis':'Conversa com '+esc(b.nome)}</div><div id="lc" class="lc"></div>
    <form id="lcf" class="lcf" style="margin-bottom:14px"><label style="flex:1;display:flex"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Mensagem</span><input id="lci" maxlength="4000" autocomplete="off" placeholder="${ehPessoa?'Deixe um recado para ':'Escreva para '}${esc(b.nome)}"></label><button class="btn" type="submit">Enviar</button></form>`);
   const box=document.getElementById('lc');
-  const load=async()=>{ if(!document.getElementById('lc')){ clearInterval(chatTimer); return; } const lc=document.getElementById('lc'); const r=await sb.from('conversa_mensagens').select('autor,texto,status,criado_em').in('bot_id',b.ids||[b.id]).order('criado_em',{ascending:false}).limit(6); if(r.error) return;
+  const load=async()=>{ if(!document.getElementById('lc')){ clearInterval(chatTimer); return; } const lc=document.getElementById('lc'); const r=await sb.from('conversa_mensagens').select('autor,texto,status,criado_em').is('sala',null).in('bot_id',b.ids||[b.id]).order('criado_em',{ascending:false}).limit(6); if(r.error) return;
     const ms=r.data.reverse().filter(m=>!(ehPessoa&&m.autor==='bot')); const ult=ms[ms.length-1]; const esp=!ehPessoa&&ult&&ult.autor==='kaio'&&['pendente','lendo'].includes(ult.status);
     box.innerHTML=ms.map(m=>`<div class="lb ${m.autor==='kaio'?'me':''}">${esc(m.texto)}</div>`).join('')+(esp?`<div class="lb w">${ult.status==='lendo'?esc(b.nome)+' está lendo…':Date.now()-new Date(ult.criado_em)>180000?'Entregue. Ainda sem resposta: o OpenBot responde quando o computador está ligado.':'Entregue. Aguardando '+esc(b.nome)+'…'}</div>`:'')||(ehPessoa?'<div class="note">Nenhum recado ainda.</div>':'<div class="note">Mande a primeira mensagem.</div>'); };
   await load(); box.scrollTop=box.scrollHeight; chatTimer=setInterval(()=>load().then(()=>{box.scrollTop=box.scrollHeight;}),4000);
