@@ -445,7 +445,7 @@ function tap(e){
   if(ud.ground){ const p=hit.point; if(inBuilding(p.x,p.z)) return; clickMark(p); goTo(player,{f:0,x:p.x,z:p.z,o:true}); hideHint(); }
 }
 const clickMarks=[]; const MARK_RING=new THREE.RingGeometry(.55,.75,32), MARK_DOT=new THREE.CircleGeometry(.14,16);
-function clickMark(p){ const g=new THREE.Group(); const m1=new THREE.MeshBasicMaterial({color:'#4ade80',transparent:true,opacity:.95,depthTest:false,side:THREE.DoubleSide}), m2=m1.clone();
+function clickMark(p){ const g=new THREE.Group(); const m1=new THREE.MeshBasicMaterial({color:'#3b82f6',transparent:true,opacity:.95,depthTest:false,side:THREE.DoubleSide}), m2=m1.clone();
   const r=new THREE.Mesh(MARK_RING,m1), d=new THREE.Mesh(MARK_DOT,m2); r.rotation.x=d.rotation.x=-Math.PI/2; r.renderOrder=d.renderOrder=999; g.add(r,d); g.position.set(p.x,p.y+.08,p.z); scene.add(g); clickMarks.push({g,r,d,m1,m2,t:0}); }
 function markStep(dt){ for(let i=clickMarks.length-1;i>=0;i--){ const k=clickMarks[i]; k.t+=dt; const u=Math.min(1,k.t/.7); k.r.scale.setScalar(2.2-1.5*(1-Math.pow(1-u,3))); k.m1.opacity=.95*(1-u*u); k.m2.opacity=.95*(1-u); if(u>=1){ scene.remove(k.g); k.m1.dispose(); k.m2.dispose(); clickMarks.splice(i,1); } } }
 const hintEl=document.getElementById('hint'); function hideHint(){ hintEl.style.opacity=0; }
@@ -564,6 +564,9 @@ function blocked(f,ax,az,bx,bz){ const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,
 const inside=(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1;
 const joy={x:0,y:0,on:false}; const jEl=document.getElementById('joy'), jKnob=jEl.querySelector('i');
 function joyMove(e){ const r=jEl.getBoundingClientRect(), cx=r.left+r.width/2, cy=r.top+r.height/2; let dx=e.clientX-cx, dy=e.clientY-cy; const m=Math.hypot(dx,dy), R=r.width/2-8; if(m>R){dx*=R/m;dy*=R/m;} joy.x=dx/R; joy.y=dy/R; jKnob.style.transform=`translate(${dx}px,${dy}px)`; }
+const joyT=document.getElementById('joyT'); function setJoy(on){ const j=document.getElementById('joy'); j.style.display=on?'':'none'; joyT.textContent=on?'Ocultar controle':'Mostrar controle'; joyT.style.bottom=on?'calc(240px + env(safe-area-inset-bottom))':'calc(132px + env(safe-area-inset-bottom))'; try{ localStorage.setItem('campus.joy',on?'1':'0'); }catch(e){} }
+joyT.onclick=()=>{ const on=document.getElementById('joy').style.display==='none'; setJoy(on); if(!on){ joy.on=false; joy.x=joy.y=0; } };
+let _j='1'; try{ _j=localStorage.getItem('campus.joy')||'1'; }catch(e){} setJoy(_j!=='0');
 jEl.addEventListener('pointerdown',e=>{ joy.on=true; jEl.setPointerCapture(e.pointerId); joyMove(e); hideHint(); if(!follow) startFollow(); });
 jEl.addEventListener('pointermove',e=>{ if(joy.on) joyMove(e); });
 const joyEnd=()=>{ joy.on=false; joy.x=joy.y=0; jKnob.style.transform=''; }; jEl.addEventListener('pointerup',joyEnd); jEl.addEventListener('pointercancel',joyEnd);
