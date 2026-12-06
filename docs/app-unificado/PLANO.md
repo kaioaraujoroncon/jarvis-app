@@ -30,3 +30,12 @@ Os arquivos `.dc.html` desta pasta são a cópia de segurança dessas telas.
 - Funções da ponte só rodam pelo agendador; tabelas internas fechadas para o app.
 - Agenda Google (pessoal + escola) no banco; falta o OpenBot mandar pela ponte a cada 10 min.
 - Conversas com bots funcionando (OpenBot responde a cada 3 min com o PC ligado).
+
+## Roadmap 06/12 (Kaio)
+- Captura rápida: jogar pendência solta (sem hora/tipo) → IA sugere: evento, pendência de check, ou briefing + designar pessoa/setor. Kaio só aprova.
+- WhatsApp (futuro): áudio entra → ajusta agenda, designa setor, aparece no app da pessoa.
+- Dois mundos: Prosperi e Pessoal (prédio KRBC) com animação de troca. (KRBC + animação: feito v18)
+- Nova ala da Prosperi: salas de aula/alunos (aguarda documento do Drive); menu criar sala/ala/andar; árvores estilo Mackenzie.
+- Agentes lendo relatos; Christiane vendo compromissos; editar título no app.
+- Ferramenta "pixel 3D" indicada pelo amigo: nome ainda a confirmar.
+- Regra: ser proativo, detectar problemas e só pedir permissão para executar.

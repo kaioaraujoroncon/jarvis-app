@@ -23,7 +23,7 @@ const OFFICES = {
       {id:'manut', nome:'Manutenção', emo:'🔧', cor:'#94a3b8', sala:'operacoes', st:'wa', papel:'Manutenção e serviços gerais',
         tarefas:[['Trocar lâmpadas do corredor','wa',10],['Orçamento da fachada','ok',20]]},
     ]},
-  pessoal: { nome:'Pessoal', placa:'KAIO · PESSOAL', kind:'pessoal',
+  pessoal: { nome:'Pessoal', placa:'KRBC', kind:'pessoal',
     bots:[
       {id:'jarvis', nome:'Jarvis', emo:'🤖', cor:'#22d3ee', sala:'ia', st:'ok', papel:'Central de IA',
         tarefas:[['Resumo falado das 5h40','ok',10]]},
@@ -684,14 +684,20 @@ async function loadLive(){
       const d={id:b.id,ids:[b.id],nome:b.nome,emo:b.emoji||(b.tipo==='pessoa'?'👤':'🤖'),cor:b.cor||PAL[hashN(b.id)%6],sala,tipo:b.tipo||'bot',papel:b.missao||(mod?mod.nome:(b.tipo==='pessoa'?'Equipe':'Agente')),tarefas,criado:b.id.startsWith('app-'),visual:b.visual||{}};
       seen[key]=d; list.push(d); }
     list.forEach(d=>{ d.tarefas.sort((a,b)=>({la:0,wa:1,ok:2}[a[1]]-{la:0,wa:1,ok:2}[b[1]])); d.st=d.tarefas.some(t=>t[1]==='la')?'la':d.tarefas.some(t=>t[1]==='wa')?'wa':'ok'; });
-    OFFICES[e.id]={nome:e.nome,placa:(kind==='escola'&&!/^escola/i.test(e.nome)?'ESCOLA ':'')+e.nome.toUpperCase(),kind,bots:list};
+    OFFICES[e.id]={nome:e.nome,placa:kind==='pessoal'?'KRBC':(kind==='escola'&&!/^escola/i.test(e.nome)?'ESCOLA ':'')+e.nome.toUpperCase(),kind,bots:list};
   }
   xp=(xpr.data||[]).reduce((s,r)=>s+(r.pontos||0),0);
   if(!OFFICES[office]) office=Object.keys(OFFICES).find(k=>OFFICES[k].kind==='escola')||Object.keys(OFFICES)[0];
 }
 function renderOfficeChips(){ const el=document.getElementById('offices'); el.innerHTML='';
   for(const [id,o] of Object.entries(OFFICES)){ const b=document.createElement('button'); b.className=id===office?'on':''; if(o.kind==='escola'||id==='escola'){ const im=document.createElement('img'); im.src='logo.png'; im.alt=''; im.style.cssText='height:18px;vertical-align:-4px;margin-right:6px'; b.append(im); } b.append(o.nome);
-    b.onclick=()=>{ if(id===office) return; office=id; renderOfficeChips(); closeSheet(); buildOffice(); }; el.append(b); } }
+    b.onclick=()=>{ if(id===office) return; closeSheet(); trocaMundo(id); }; el.append(b); } }
+function trocaMundo(id){ const o=OFFICES[id]; let v=document.getElementById('worldFx'); if(!v){ v=document.createElement('div'); v.id='worldFx'; v.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#fff;font:800 34px system-ui;letter-spacing:.12em;pointer-events:none;opacity:0;transition:opacity .35s;clip-path:circle(0% at 50% 50%)'; document.body.appendChild(v); }
+  v.style.background=o.kind==='pessoal'?'radial-gradient(circle,#1e3a8a,#0b1020)':'radial-gradient(circle,#166534,#0b1020)'; v.innerHTML='<div>'+o.placa+'</div><div style="font-size:13px;font-weight:600;letter-spacing:.2em;opacity:.8">'+(o.kind==='pessoal'?'MUNDO PESSOAL':'MUNDO PROSPERI')+'</div>';
+  v.style.transition='clip-path .5s ease-in, opacity .35s'; v.style.opacity='1'; v.style.clipPath='circle(150% at 50% 50%)';
+  setTimeout(()=>{ office=id; renderOfficeChips(); buildOffice(); },520);
+  setTimeout(()=>{ v.style.transition='opacity .5s'; v.style.opacity='0'; },1100);
+  setTimeout(()=>{ v.style.clipPath='circle(0% at 50% 50%)'; },1700); }
 async function goLive(){
   try{ await withTimeout(loadLive(),9000); LIVE=true; renderOfficeChips(); buildOffice(); renderXP(); modeEl.style.display='none'; meuDia()?.atualizar(); const mt=document.getElementById('mdTop'); if(mt){ mt.hidden=false; mt.onclick=e=>{ e.stopPropagation(); closeSheet(); MD.abrir(); }; } const rl=document.getElementById('rel'); if(rl){ rl.style.cursor='pointer'; rl.onclick=()=>{ closeSheet(); MD.abrir(); }; } const tb=document.querySelector('#tabs [data-t=tarefas]'); if(tb&&!tb.dataset.md){ tb.dataset.md=1; tb.lastChild.textContent='Meu dia'; tb.insertAdjacentHTML('beforeend',' <b id="mdN" style="font-size:10px"></b>'); } }
   catch(e){ LIVE=false; setMode('Não consegui ler o banco agora. Mostrando exemplo.',{t:'Tentar de novo',fn:goLive}); }
