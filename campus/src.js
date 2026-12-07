@@ -1,4 +1,5 @@
 
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as THREE from 'three';
 import { createClient } from '@supabase/supabase-js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -404,6 +405,9 @@ const ilha=new THREE.Group(); ilha.visible=false; world.add(ilha);
     put(new THREE.CylinderGeometry(.16*sc,.24*sc,3.2*sc,6),M('#8b5a2b'),x,1.6*sc,z);
     for(let k=0;k<3;k++){ const l=put(new THREE.SphereGeometry(1.5*sc,6,5),M('#2f7d3f'),x+Math.cos(k*2.1)*.9*sc,3.4*sc,z+Math.sin(k*2.1)*.9*sc); l.scale.set(1,.45,1); } }
 }
+// Modelo feito no Blender (modelos/krbc.blend): substitui o esboço em código quando carrega
+new GLTFLoader().load('krbc.glb',g=>{ const m=g.scene; m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; if(o.material&&o.material.metalness>.5) o.material.envMapIntensity=1; } });
+  while(krbc.children.length) krbc.remove(krbc.children[0]); krbc.add(m); const sg2=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:rainbowTex('KRBC','',{bg:'#ffffff'}),side:THREE.DoubleSide})); sg2.position.set(0,20.4,0); sg2.scale.set(.9,.9,.9); krbc.add(sg2); },undefined,()=>{ /* mantém o esboço */ });
 const SKY={escola:{bg:'#a9dcf7',fog:[180,420]},pessoal:{bg:'#b9e3f7',fog:[320,1300]}};
 function applyMundo(){
   MUNDOP=OFFICES[office].kind==='pessoal';
