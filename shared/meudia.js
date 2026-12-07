@@ -102,13 +102,31 @@ export function criarMeuDia(sb, opts = {}) {
     D.ev = ev.data; D.itens = it.data.filter((x) => !marcados.has(x.id)); D.tarefas = ta.data; D.feitas = tf.data; D.bots = bs.data; D.esc = es.data || [];
     D.reg = {};
     if (D.ev.length) { const r = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', D.ev.map((e) => e.id)); (r.data || []).forEach((x) => { D.reg[x.evento_id] = x; }); }
+    D.atr = [];
+    try {
+      const hojeIni = new Date(hojeISO() + 'T00:00:00'), de = new Date(hojeIni); de.setDate(de.getDate() - 7);
+      const pa = await sb.from('agenda_eventos').select('id,calendario,titulo,descricao,inicio,fim,dia_inteiro,recorrente,local').gte('inicio', de.toISOString()).lt('inicio', hojeIni.toISOString()).eq('recorrente', false).order('inicio', { ascending: false });
+      const lista = pa.data || [];
+      if (lista.length) {
+        const rg = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', lista.map((e) => e.id));
+        const mapa = {}; (rg.data || []).forEach((x) => { mapa[x.evento_id] = x; D.reg[x.evento_id] = x; });
+        D.atr = lista.filter((e) => !mapa[e.id]?.feito);
+      }
+    } catch (e) { D.atr = []; }
     opts.onChange?.(contagem());
   }
-  function contagem() { const hj = hojeISO(); const evAbertos = D.dia === hj ? D.ev.filter((e) => !D.reg[e.id]?.feito).length : 0; return { agenda: evAbertos, tarefas: D.tarefas.length, notion: D.itens.filter((i) => i.prazo && i.prazo <= hj).length }; }
+  function contagem() { const hj = hojeISO(); const evAbertos = D.dia === hj ? D.ev.filter((e) => !D.reg[e.id]?.feito).length + (D.atr || []).length : 0; return { agenda: evAbertos, tarefas: D.tarefas.length, notion: D.itens.filter((i) => i.prazo && i.prazo <= hj).length }; }
 
   /* ---------- telas ---------- */
   function cab(titulo, { back = false, sub = '' } = {}) {
     hd.innerHTML = `${back ? '<button class="md-ib" data-md="voltar" aria-label="Voltar">‹</button>' : ''}<h2 id="md-tt">${esc(titulo)}${sub ? `<div class="md-m" style="font-size:12.5px">${esc(sub)}</div>` : ''}</h2><button class="md-ib" data-md="fechar" aria-label="Fechar">×</button>`;
+  }
+  function linhaAtr(e) {
+    const dt = new Date(e.inicio), dia = dt.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
+    const hh = e.dia_inteiro ? 'dia todo' : hhmm(e.inicio);
+    return `<div class="md-row" style="flex-wrap:wrap"><button class="md-ck" data-md="ckev" data-id="${esc(e.id)}" aria-pressed="false" aria-label="Aconteceu: ${esc(limpa(e.titulo))}">${CK}</button>
+      <button class="md-op" data-md="abrir" data-k="ev" data-id="${esc(e.id)}"><div class="md-t">${esc(limpa(e.titulo))}</div><div class="md-m">${esc(dia)} · ${esc(hh)} · ${/prosperi/i.test(e.calendario) ? 'Agenda da escola' : 'Sua agenda'}</div></button>
+      <div style="display:flex;gap:6px;width:100%;padding:0 0 8px 44px"><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="0">Passar p/ hoje</button><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="1">Amanhã</button></div></div>`;
   }
   function linhaEv(e) {
     const r = D.reg[e.id] || {}, t = tarefaDe('agenda', e.id);
@@ -138,6 +156,7 @@ export function criarMeuDia(sb, opts = {}) {
       <form class="md-add" data-md="novo"><label style="flex:1"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Nova tarefa</span><input class="md-in" name="t" maxlength="300" placeholder="Anotar algo rápido (ex.: maçaneta do 6º ano)" autocomplete="off"></label><button class="md-btn ac" type="submit">Anotar</button></form>
       <div class="md-sec"><h3>Agenda</h3><span>${D.ev.length ? `${feitosEv} de ${D.ev.length} feitos` : ''}</span></div>
       ${D.ev.map(linhaEv).join('') || '<div class="md-empty">Nada na agenda neste dia.</div>'}
+      ${ehHoje && (D.atr || []).length ? `<div class="md-sec"><h3>⚠ Atrasados da agenda</h3><span>${D.atr.length} sem check</span></div>${D.atr.slice(0, 25).map(linhaAtr).join('')}${D.atr.length > 25 ? `<div class="md-empty">+ ${D.atr.length - 25} mais antigos</div>` : ''}` : ''}
       <div class="md-sec"><h3>${ehHoje ? 'Notion · vence hoje ou atrasado' : 'Notion · vence neste dia'}</h3><span>${itensDia.length || ''}</span></div>
       ${itensDia.map(linhaItem).join('') || '<div class="md-empty">Nada do Notion para este dia.</div>'}
       <div class="md-sec"><h3>Com os setores</h3><span>${D.tarefas.length} abertas</span></div>
@@ -216,10 +235,11 @@ export function criarMeuDia(sb, opts = {}) {
       else if (a === 'setor') ir({ v: 'setor', id: id || null });
       else if (a === 'aba') { D.aba = b.dataset.a; render(); }
       else if (a === 'criarev') { const sg = D.sug?.[id]; if (sg?.quando) { b.disabled = true; await rpc('evento_criar', { p_titulo: sg.titulo, p_dia: sg.quando, p_hora: sg.hora || null, p_duracao_min: 60, p_calendario: b.dataset.cal, p_descricao: sg.resumo || null }); delete D.sug[id]; toast('Evento enviado ao Google · aparece em instantes'); setTimeout(() => recarregar().catch(() => {}), 9000); render(); } }
+      else if (a === 'mover') { const n = +b.dataset.n; const dia = n === 0 ? hojeISO() : addDias(hojeISO(), n); b.disabled = true; await rpc('evento_mover', { p_evento: id, p_dia: dia, p_hora: null }); toast(n === 0 ? 'Passou para hoje' : 'Passou para amanhã'); await carregar(); render(); }
       else if (a === 'ignorarsug') { delete D.sug[id]; render(); }
       else if (a === 'aprovarsug') { const sg = D.sug?.[id]; if (sg?.para) { await rpc('tarefa_direcionar', { p_tarefa: id, p_para: sg.para, p_texto: sg.resumo || null }); delete D.sug[id]; toast('Foi para ' + nomeSetor(sg.para)); await carregar(); render(); } }
       else if (a === 'para') { D.para = id || null; render(); }
-      else if (a === 'ckev') { const on = !D.reg[id]?.feito; b.classList.toggle('on', on); await rpc('agenda_registrar', { p_evento: id, p_feito: on }); D.reg[id] = { ...(D.reg[id] || {}), feito: on }; if (on) toast('Feito'); render(); opts.onChange?.(contagem()); }
+      else if (a === 'ckev') { const on = !D.reg[id]?.feito; b.classList.toggle('on', on); await rpc('agenda_registrar', { p_evento: id, p_feito: on }); D.reg[id] = { ...(D.reg[id] || {}), feito: on }; if (on) { D.atr = (D.atr || []).filter((x) => x.id !== id); toast('Feito · verde no Google'); } render(); opts.onChange?.(contagem()); }
       else if (a === 'ckit') { b.classList.add('on'); const t = tarefaDe('notion', id); if (t) await rpc('tarefa_concluir', { p_tarefa: t.id, p_texto: null }); else await rpc('campus_confirmar_item', { p_item: id, p_obs: 'confirmado no Meu dia' }); toast('Feito · foi pro Notion'); await recarregar(); }
       else if (a === 'cktf') { b.classList.add('on'); await rpc('tarefa_concluir', { p_tarefa: id, p_texto: null }); toast('Resolvida'); await recarregar(); }
       else if (a === 'feito') { b.disabled = true; const k = b.dataset.k;
