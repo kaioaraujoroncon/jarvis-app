@@ -440,17 +440,35 @@ function construirAlas(){
     }
     box(g,W+.8,.35,D+.8,cor,0,N*H-.3,0);
     box(g,6,2.4,.12,'#64748b',0,0,D/2+.1);
+    const salas=ESTR.filter(x=>x.tipo==='sala'&&x.ala_id===e.id); const cnt={};
+    salas.forEach(sa=>{ const f=Math.min(sa.andar||0,N-1), k=cnt[f]=(cnt[f]||0); cnt[f]++; const col=k%3,row=Math.floor(k/3)%2, sw=6,sd=5.2, x=-W/2+3.6+col*(sw+.4), z=-D/2+3.2+row*(sd+.6), y=f*H;
+      flat(g,sw,sd,sa.cor||'#fde68a',x,y+.04,z);
+      box(g,sw,.9,.1,sa.cor||'#fde68a',x,y,z+sd/2); box(g,.1,.9,sd,sa.cor||'#fde68a',x+sw/2,y,z);
+      const sl=document.createElement('div'); sl.className='room'; sl.textContent=sa.nome; sl.style.pointerEvents='auto'; sl.onclick=ev=>{ ev.stopPropagation(); toast('Sala '+sa.nome+' · '+e.nome+' · '+(f+1)+'º andar'); }; labelsEl.appendChild(sl);
+      alaLabels.push({el:sl,pos:new THREE.Vector3(g.position.x+x,g.position.y+y+1.6,g.position.z+z)}); });
     const el=document.createElement('div'); el.className='room'; el.textContent=e.nome; el.style.pointerEvents='auto'; el.onclick=ev=>{ ev.stopPropagation(); toast('Ala '+e.nome+' construída · salas e agentes entram na próxima etapa'); }; labelsEl.appendChild(el);
     alaLabels.push({el,pos:new THREE.Vector3(g.position.x,N*H+2,g.position.z)});
   });
 }
 function construirMenu(){
-  openSheet(`<h2>Construir</h2><div class="sub">Cria uma nova ala neste mundo. Nada é apagado.</div><form id="cf2" class="form"><label>Nome da ala<input id="cn" maxlength="40" required placeholder="Ex.: Salas de aula"></label><label>Andares<select id="ca"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label>Cor<input id="cc2" type="color" value="#3b82f6"></label><div class="row"><button class="btn" type="submit">Construir</button></div><div class="sub" id="cm" style="margin-top:8px"></div></form>`);
-  document.getElementById('cf2').onsubmit=async ev=>{ ev.preventDefault(); const m=document.getElementById('cm');
+  const alas=ESTR.filter(e=>e.escritorio_id===office&&e.tipo==='ala');
+  const opAla=alas.map(a=>`<option value="${a.id}">${a.nome} (${a.andares} and.)</option>`).join('');
+  openSheet(`<h2>Construir</h2><div class="sub">Nada é apagado. Salas e andares ficam nas alas que você criar.</div><form id="cf2" class="form"><label>O que construir<select id="ct"><option value="ala">Nova ala</option><option value="sala"${alas.length?'':' disabled'}>Nova sala numa ala</option><option value="andar"${alas.length?'':' disabled'}>Novo andar numa ala</option></select></label><label id="lal" style="display:none">Ala<select id="cl">${opAla}</select></label><label id="lnm">Nome<input id="cn" maxlength="40" placeholder="Ex.: Salas de aula"></label><label id="lan">Andares da ala<select id="ca"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label id="lsa" style="display:none">Andar da sala<select id="cs"><option value="0">Térreo</option><option value="1">1º andar</option><option value="2">2º andar</option><option value="3">3º andar</option></select></label><label id="lco">Cor<input id="cc2" type="color" value="#3b82f6"></label><div class="row"><button class="btn" type="submit">Construir</button></div><div class="sub" id="cm" style="margin-top:8px"></div></form>`);
+  const ct=document.getElementById('ct'), show=(id,v)=>document.getElementById(id).style.display=v?'':'none';
+  ct.onchange=()=>{ const t=ct.value; show('lal',t!=='ala'); show('lnm',t!=='andar'); show('lan',t==='ala'); show('lsa',t==='sala'); show('lco',t!=='andar'); };
+  document.getElementById('cf2').onsubmit=async ev=>{ ev.preventDefault(); const m=document.getElementById('cm'); const t=ct.value;
     if(!LIVE){ m.textContent='Só no app ao vivo'; return; }
-    const row={escritorio_id:office,tipo:'ala',nome:document.getElementById('cn').value.trim(),andares:+document.getElementById('ca').value,cor:document.getElementById('cc2').value};
-    m.textContent='Construindo…'; const r=await sb.from('campus_estruturas').insert(row).select().single();
-    if(r.error){ m.textContent='Não deu: '+r.error.message; return; } ESTR.push(r.data); construirAlas(); closeSheet(); toast('Ala construída'); };
+    const nome=document.getElementById('cn').value.trim(), cor=document.getElementById('cc2').value;
+    if(t!=='andar'&&!nome){ m.textContent='Dê um nome'; return; }
+    m.textContent='Construindo…';
+    if(t==='ala'){ const r=await sb.from('campus_estruturas').insert({escritorio_id:office,tipo:'ala',nome,andares:+document.getElementById('ca').value,cor}).select().single();
+      if(r.error){ m.textContent='Não deu: '+r.error.message; return; } ESTR.push(r.data); toast('Ala construída'); }
+    else if(t==='sala'){ const ala=document.getElementById('cl').value; const r=await sb.from('campus_estruturas').insert({escritorio_id:office,tipo:'sala',nome,andares:1,cor,ala_id:ala,andar:+document.getElementById('cs').value}).select().single();
+      if(r.error){ m.textContent='Não deu: '+r.error.message; return; } ESTR.push(r.data); toast('Sala construída'); }
+    else { const a=ESTR.find(x=>x.id===document.getElementById('cl').value); if(!a) return; if(a.andares>=4){ m.textContent='Máximo de 4 andares'; return; }
+      const r=await sb.from('campus_estruturas').update({andares:a.andares+1}).eq('id',a.id).select().single();
+      if(r.error){ m.textContent='Não deu: '+r.error.message; return; } Object.assign(a,r.data); toast('Andar construído'); }
+    construirAlas(); closeSheet(); };
 }
 function buildOffice(){
   botAgents.forEach(b=>{ world.remove(b.m.g); if(b.seat) b.seat.who=null; agents.splice(agents.indexOf(b),1); b.tag?.remove(); });
