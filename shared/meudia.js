@@ -178,7 +178,10 @@ export function criarMeuDia(sb, opts = {}) {
         const o = p.tipo === 'nota' ? `Nota em ${esc(nomeSetor(p.de_setor))}` : p.tipo === 'feita' ? `Resolvida${p.de_setor ? ' por ' + esc(nomeSetor(p.de_setor)) : ''}` : p.tipo === 'criada' ? 'Anotada' : `${p.tipo === 'reaberta' ? 'Reaberta → ' : '→ '}${esc(nomeSetor(p.para_setor))}`;
         return `<li class="${cl}"><b>${o}</b>${p.texto ? ` · ${esc(p.texto)}` : ''}<small>${new Date(p.criado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></li>`; }).join('')}</ul>` : '';
     const tituloAba1 = k === 'tf' ? 'Anotar' : 'O que aconteceu';
-    bd.innerHTML = `<div class="md-big">${esc(titulo)}</div><div class="md-meta">${esc(meta)}</div>${desc ? `<div class="md-desc">${esc(desc.slice(0, 1500))}</div>` : ''}
+    const sg = k === 'tf' && D.sug && D.sug[id];
+    const TIPO = { evento: '📅 Parece um compromisso', check: '✅ Parece uma pendência de check', briefing: '🧭 Pede um briefing e alguém para tocar' };
+    const sugHtml = !sg ? '' : sg.carregando ? '<div class="md-desc">✨ A IA está lendo sua anotação…</div>' : sg.falhou ? '' : `<div class="md-desc" style="border:1px solid var(--ac,#3b82f6)"><b>${TIPO[sg.tipo] || ''}</b>${sg.motivo ? ' · ' + esc(sg.motivo) : ''}<div style="margin-top:6px">${esc(sg.resumo || '')}</div>${sg.quando ? `<div class="md-m" style="margin-top:6px">Quando: ${esc(sg.quando)}${sg.hora ? ' ' + esc(sg.hora) : ''}</div>` : ''}${sg.para ? `<div style="display:flex;gap:8px;margin-top:10px"><button class="md-btn ok" style="flex:1" data-md="aprovarsug" data-id="${esc(id)}">Aprovar: mandar para ${esc(sg.para_nome || nomeSetor(sg.para))}</button><button class="md-btn gh" data-md="ignorarsug" data-id="${esc(id)}">Ignorar</button></div>` : `<div class="md-m" style="margin-top:6px">Sem responsável sugerido. Escolha abaixo em Direcionar.</div>`}</div>`;
+    bd.innerHTML = `<div class="md-big">${esc(titulo)}</div><div class="md-meta">${esc(meta)}</div>${sugHtml}${desc ? `<div class="md-desc">${esc(desc.slice(0, 1500))}</div>` : ''}
       <div style="display:flex;gap:8px;margin-top:14px">${feito
         ? `<button class="md-btn gh" style="flex:1" data-md="desfazer" data-k="${k}" data-id="${esc(id)}">${k === 'tf' ? 'Reabrir' : 'Desmarcar'}</button>`
         : `<button class="md-btn ok" style="flex:1" data-md="feito" data-k="${k}" data-id="${esc(id)}">${CK.replace('<svg', '<svg width="18" height="18" style="vertical-align:-3px;margin-right:6px"')}${k === 'ev' ? 'Aconteceu / feito' : 'Resolvido'}</button>`}</div>
@@ -212,6 +215,8 @@ export function criarMeuDia(sb, opts = {}) {
       else if (a === 'abrir') ir({ v: 'det', k: b.dataset.k, id });
       else if (a === 'setor') ir({ v: 'setor', id: id || null });
       else if (a === 'aba') { D.aba = b.dataset.a; render(); }
+      else if (a === 'ignorarsug') { delete D.sug[id]; render(); }
+      else if (a === 'aprovarsug') { const sg = D.sug?.[id]; if (sg?.para) { await rpc('tarefa_direcionar', { p_tarefa: id, p_para: sg.para, p_texto: sg.resumo || null }); delete D.sug[id]; toast('Foi para ' + nomeSetor(sg.para)); await carregar(); render(); } }
       else if (a === 'para') { D.para = id || null; render(); }
       else if (a === 'ckev') { const on = !D.reg[id]?.feito; b.classList.toggle('on', on); await rpc('agenda_registrar', { p_evento: id, p_feito: on }); D.reg[id] = { ...(D.reg[id] || {}), feito: on }; if (on) toast('Feito'); render(); opts.onChange?.(contagem()); }
       else if (a === 'ckit') { b.classList.add('on'); const t = tarefaDe('notion', id); if (t) await rpc('tarefa_concluir', { p_tarefa: t.id, p_texto: null }); else await rpc('campus_confirmar_item', { p_item: id, p_obs: 'confirmado no Meu dia' }); toast('Feito · foi pro Notion'); await recarregar(); }
@@ -233,7 +238,8 @@ export function criarMeuDia(sb, opts = {}) {
     try {
       if (a === 'novo') { const t = f.t.value.trim(); if (!t) { btn.disabled = false; return; }
         const r = await rpc('tarefa_criar', { p_titulo: t, p_para: f.dataset.para || null, p_texto: null, p_origem: 'app', p_origem_id: null, p_prazo: D.dia });
-        await carregar(); toast(f.dataset.para ? 'Criada para ' + nomeSetor(f.dataset.para) : 'Anotada · agora direcione'); if (!f.dataset.para) { D.stack.push({ v: 'det', k: 'tf', id: r.id }); D.aba = 'direcionar'; D.para = undefined; } render(); }
+        if (!f.dataset.para) { D.sug = D.sug || {}; D.sug[r.id] = { carregando: true }; sb.functions.invoke('captura-triagem', { body: { texto: t } }).then((x) => { D.sug[r.id] = x.error || !x.data || x.data.erro ? { falhou: true } : x.data; render(); }).catch(() => { D.sug[r.id] = { falhou: true }; render(); }); }
+        await carregar(); toast(f.dataset.para ? 'Criada para ' + nomeSetor(f.dataset.para) : 'Anotada · a IA está sugerindo o que fazer'); if (!f.dataset.para) { D.stack.push({ v: 'det', k: 'tf', id: r.id }); D.aba = 'direcionar'; D.para = undefined; } render(); }
       else if (a === 'salvarnota') { const n = f.n.value.trim();
         if (k === 'ev') await rpc('agenda_registrar', { p_evento: id, p_feito: null, p_relato: n });
         else if (!n) { btn.disabled = false; return; }
