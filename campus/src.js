@@ -355,6 +355,66 @@ function formVisual(b){ const v={...(b.visual||{})}, L=lookDe(b), pessoa=b.tipo=
   document.getElementById('vBack').onclick=()=>openBot(ag);
   document.getElementById('vSave').onclick=async()=>{ if(!LIVE){ toast('Só no app ao vivo'); return; } const r=await sb.rpc('bot_visual',{p_bot:b.id,p_visual:v}); if(r.error){ toast('Não salvou'); return; } b.visual=r.data.visual; ag.visual=r.data.visual; const d=(OFFICES[office]?.bots||[]).find(x=>x.id===b.id); if(d) d.visual=r.data.visual; toast('Visual salvo'); openBot(ag); };
 }
+
+// ===== KRBC · esboço: cone duplo (BMW Welt) + disco e rampa (Niemeyer / MAC Niterói) =====
+const krbc=new THREE.Group(); krbc.position.set(-62,0,0); krbc.visible=false; world.add(krbc);
+{ const silver=new THREE.MeshStandardMaterial({color:'#dfe5ea',metalness:.55,roughness:.35,flatShading:true});
+  const glassD=new THREE.MeshStandardMaterial({color:'#243447',metalness:.85,roughness:.18,flatShading:true});
+  const white=new THREE.MeshStandardMaterial({color:'#f8fafc',metalness:.1,roughness:.5});
+  const red=new THREE.MeshStandardMaterial({color:'#e3423b',roughness:.6});
+  const water=new THREE.MeshStandardMaterial({color:'#38bdf8',metalness:.3,roughness:.15,transparent:true,opacity:.85});
+  const add=(g,m,x,y,z)=>{ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=true; o.receiveShadow=true; krbc.add(o); return o; };
+  add(new THREE.CylinderGeometry(26,26,.3,48),water,0,.05,0);              // espelho d'água
+  add(new THREE.CylinderGeometry(21,21,.5,48),mat('#e7e5e4'),0,.2,0);       // praça
+  add(new THREE.CylinderGeometry(3.2,9,8,10),silver,0,4.5,0);               // cone de baixo (facetado)
+  add(new THREE.CylinderGeometry(19,3.2,9,14),glassD,0,12.5,0);             // cone de cima, vidro espelhado
+  add(new THREE.CylinderGeometry(19.6,19.6,.9,48),white,0,17.4,0);          // aro do disco
+  add(new THREE.CylinderGeometry(18,18,.35,48),white,0,17.9,0);             // laje de cobertura
+  const rim=add(new THREE.TorusGeometry(19.6,.28,8,64),white,0,17.85,0); rim.rotation.x=Math.PI/2;
+  // rampa curva (piso vermelho + muretas brancas)
+  const pts=[[24,.5,22],[22,1.2,10],[14,2.6,2],[6,4.4,-3],[1,6.6,-1],[-2,8.4,3]].map(p=>new THREE.Vector3(...p));
+  const cv=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.5), N=60, W=1.6, pos=[], idx=[], wl=[], wr=[];
+  for(let i=0;i<=N;i++){ const t=i/N, p=cv.getPoint(t), tg=cv.getTangent(t), sd=new THREE.Vector3(-tg.z,0,tg.x).normalize().multiplyScalar(W);
+    pos.push(p.x-sd.x,p.y,p.z-sd.z, p.x+sd.x,p.y,p.z+sd.z); wl.push(p.clone().sub(sd)); wr.push(p.clone().add(sd)); if(i<N){ const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); } }
+  const gr=new THREE.BufferGeometry(); gr.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gr.setIndex(idx); gr.computeVertexNormals();
+  const ramp=new THREE.Mesh(gr,new THREE.MeshStandardMaterial({color:'#e3423b',roughness:.6,side:THREE.DoubleSide})); ramp.receiveShadow=true; krbc.add(ramp);
+  for(const line of [wl,wr]){ const wp=[]; const wi=[]; line.forEach((p,i)=>{ wp.push(p.x,p.y,p.z,p.x,p.y+.9,p.z); if(i<line.length-1){ const a=i*2; wi.push(a,a+1,a+2,a+1,a+3,a+2); } });
+    const g2=new THREE.BufferGeometry(); g2.setAttribute('position',new THREE.Float32BufferAttribute(wp,3)); g2.setIndex(wi); g2.computeVertexNormals(); const w=new THREE.Mesh(g2,new THREE.MeshStandardMaterial({color:'#f8fafc',roughness:.5,side:THREE.DoubleSide})); w.castShadow=true; krbc.add(w); }
+  // pilares da rampa e entrada
+  for(const p of [[22,0,10],[14,0,2],[6,0,-3]]) { const h=cv.getPoint(p[0]===22?.25:p[0]===14?.45:.62).y; const c=add(new THREE.CylinderGeometry(.5,.7,h,10),white,p[0],h/2,p[2]); void c; }
+  add(new THREE.BoxGeometry(5,3.2,.3),new THREE.MeshStandardMaterial({color:'#93c5fd',transparent:true,opacity:.5,metalness:.6,roughness:.1}),-2,10,5.5);
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:rainbowTex('KRBC','',{bg:'#ffffff'})})); sg.position.set(0,17.9+.2,19.9); sg.rotation.x=-Math.PI/2.6; krbc.add(sg);
+}
+
+// ===== Alas construídas pelo menu "Construir" =====
+const alasG=new THREE.Group(); world.add(alasG); let ESTR=[]; const alaLabels=[];
+function construirAlas(){
+  while(alasG.children.length) alasG.remove(alasG.children[0]);
+  alaLabels.forEach(l=>l.el.remove()); alaLabels.length=0;
+  const lista=ESTR.filter(e=>e.escritorio_id===office&&e.tipo==='ala');
+  lista.forEach((e,i)=>{
+    const g=new THREE.Group(); g.position.set(40+i*26,0,-34); alasG.add(g);
+    const W=20,D=14,H=3.6,N=e.andares||2, cor=e.cor||'#3b82f6';
+    for(let f=0;f<N;f++){ const y=f*H;
+      box(g,W+.6,.3,D+.6,f%2?'#e2e8f0':'#cbd5e1',0,y-.3,0);
+      flat(g,W-.2,D-.2,'#f1f5f9',0,y+.02,0);
+      for(const [w,x,z,r] of [[W,0,-D/2,0],[W,0,D/2,0],[D,-W/2,0,Math.PI/2],[D,W/2,0,Math.PI/2]]){ const p=new THREE.Mesh(BOXG,glassM); p.scale.set(w,H-.3,.06); p.position.set(x,y+(H-.3)/2,z); p.rotation.y=r; g.add(p); }
+      for(const [x,z] of [[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2],[0,-D/2],[0,D/2]]) box(g,.35,H-.3,.35,cor,x,y,z);
+    }
+    box(g,W+.8,.35,D+.8,cor,0,N*H-.3,0);
+    box(g,6,2.4,.12,'#64748b',0,0,D/2+.1);
+    const el=document.createElement('div'); el.className='room'; el.textContent=e.nome; el.style.pointerEvents='auto'; el.onclick=ev=>{ ev.stopPropagation(); toast('Ala '+e.nome+' construída · salas e agentes entram na próxima etapa'); }; labelsEl.appendChild(el);
+    alaLabels.push({el,pos:new THREE.Vector3(40+i*26,N*H+2,-34)});
+  });
+}
+function construirMenu(){
+  openSheet(`<h2>Construir</h2><div class="sub">Cria uma nova ala neste mundo. Nada é apagado.</div><form id="cf2" class="form"><label>Nome da ala<input id="cn" maxlength="40" required placeholder="Ex.: Salas de aula"></label><label>Andares<select id="ca"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label>Cor<input id="cc2" type="color" value="#3b82f6"></label><div class="row"><button class="btn" type="submit">Construir</button></div><div class="sub" id="cm" style="margin-top:8px"></div></form>`);
+  document.getElementById('cf2').onsubmit=async ev=>{ ev.preventDefault(); const m=document.getElementById('cm');
+    if(!LIVE){ m.textContent='Só no app ao vivo'; return; }
+    const row={escritorio_id:office,tipo:'ala',nome:document.getElementById('cn').value.trim(),andares:+document.getElementById('ca').value,cor:document.getElementById('cc2').value};
+    m.textContent='Construindo…'; const r=await sb.from('campus_estruturas').insert(row).select().single();
+    if(r.error){ m.textContent='Não deu: '+r.error.message; return; } ESTR.push(r.data); construirAlas(); closeSheet(); toast('Ala construída'); };
+}
 function buildOffice(){
   botAgents.forEach(b=>{ world.remove(b.m.g); if(b.seat) b.seat.who=null; agents.splice(agents.indexOf(b),1); b.tag?.remove(); });
   botAgents=[];
@@ -364,6 +424,7 @@ function buildOffice(){
     a.seat=s; s.who=a; a.sit=true; a.state='sit'; a.timer=8+Math.random()*30; a.m.g.rotation.y=s.ry; a.home=s; botAgents.push(a);
   }
   botAgents.forEach(b=>{ const t=document.createElement('div'); t.className='tag '+({ok:'',wa:'warn',la:'late'}[b.st]); t.innerHTML='<i></i>'; t.append(b.emo+' '+b.nome); t.onclick=e=>{e.stopPropagation(); openBot(b);}; labelsEl.appendChild(t); b.tag=t; });
+  krbc.visible=OFFICES[office].kind==='pessoal'; construirAlas();
   sign.material.map=rainbowTex(OFFICES[office].placa,'',{bg:'#ffffff'}); sign.material.needsUpdate=true;
   roomLabels.forEach(r=>r.el.textContent=ROOMNAMES[office][r.k]);
   updateReport(); if(typeof spawnPessoas==='function') spawnPessoas();
@@ -686,12 +747,14 @@ async function loadLive(){
     list.forEach(d=>{ d.tarefas.sort((a,b)=>({la:0,wa:1,ok:2}[a[1]]-{la:0,wa:1,ok:2}[b[1]])); d.st=d.tarefas.some(t=>t[1]==='la')?'la':d.tarefas.some(t=>t[1]==='wa')?'wa':'ok'; });
     OFFICES[e.id]={nome:e.nome,placa:kind==='pessoal'?'KRBC':(kind==='escola'&&!/^escola/i.test(e.nome)?'ESCOLA ':'')+e.nome.toUpperCase(),kind,bots:list};
   }
+  try{ const er=await sb.from('campus_estruturas').select('*').order('criado_em'); ESTR=er.data||[]; }catch(e){ ESTR=[]; }
   xp=(xpr.data||[]).reduce((s,r)=>s+(r.pontos||0),0);
   if(!OFFICES[office]) office=Object.keys(OFFICES).find(k=>OFFICES[k].kind==='escola')||Object.keys(OFFICES)[0];
 }
 function renderOfficeChips(){ const el=document.getElementById('offices'); el.innerHTML='';
   for(const [id,o] of Object.entries(OFFICES)){ const b=document.createElement('button'); b.className=id===office?'on':''; if(o.kind==='escola'||id==='escola'){ const im=document.createElement('img'); im.src='logo.png'; im.alt=''; im.style.cssText='height:18px;vertical-align:-4px;margin-right:6px'; b.append(im); } b.append(o.nome);
-    b.onclick=()=>{ if(id===office) return; closeSheet(); trocaMundo(id); }; el.append(b); } }
+    b.onclick=()=>{ if(id===office) return; closeSheet(); trocaMundo(id); }; el.append(b); }
+  if(LIVE){ const cb=document.createElement('button'); cb.textContent='＋ Construir'; cb.onclick=()=>construirMenu(); el.append(cb); } }
 function trocaMundo(id){ const o=OFFICES[id]; let v=document.getElementById('worldFx'); if(!v){ v=document.createElement('div'); v.id='worldFx'; v.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#fff;font:800 34px system-ui;letter-spacing:.12em;pointer-events:none;opacity:0;transition:opacity .35s;clip-path:circle(0% at 50% 50%)'; document.body.appendChild(v); }
   v.style.background=o.kind==='pessoal'?'radial-gradient(circle,#1e3a8a,#0b1020)':'radial-gradient(circle,#166534,#0b1020)'; v.innerHTML='<div>'+o.placa+'</div><div style="font-size:13px;font-weight:600;letter-spacing:.2em;opacity:.8">'+(o.kind==='pessoal'?'MUNDO PESSOAL':'MUNDO PROSPERI')+'</div>';
   v.style.transition='clip-path .5s ease-in, opacity .35s'; v.style.opacity='1'; v.style.clipPath='circle(150% at 50% 50%)';
@@ -797,7 +860,7 @@ function loop(){
   const far=camera.position.distanceTo(controls.target);
   botAgents.forEach(b=>place(b.tag,b.m.g.position.clone().setY(b.m.g.position.y+(b.sit?2.1:2.5)),b.m.g.visible));
   place(player.tag,player.m.g.position.clone().setY(player.m.g.position.y+(player.sit?2.1:2.5)),player.m.g.visible);
-  roomLabels.forEach(r=>placeC(r.el,r.pos,view===r.f&&far<70));
+  roomLabels.forEach(r=>placeC(r.el,r.pos,view===r.f&&far<70)); alaLabels.forEach(l=>placeC(l.el,l.pos,far<110));
   OUT.forEach(r=>placeC(r.el,r.pos,view<0||far>60||follow));
   if(++actTick%6===0) updateAction();
   pessoaAgents.forEach(a=>place(a.tag,a.m.g.position.clone().setY(a.m.g.position.y+(a.sit?2.1:2.5)),a.m.g.visible));
