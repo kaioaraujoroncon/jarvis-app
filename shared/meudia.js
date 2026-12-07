@@ -121,6 +121,16 @@ export function criarMeuDia(sb, opts = {}) {
   function cab(titulo, { back = false, sub = '' } = {}) {
     hd.innerHTML = `${back ? '<button class="md-ib" data-md="voltar" aria-label="Voltar">‹</button>' : ''}<h2 id="md-tt">${esc(titulo)}${sub ? `<div class="md-m" style="font-size:12.5px">${esc(sub)}</div>` : ''}</h2><button class="md-ib" data-md="fechar" aria-label="Fechar">×</button>`;
   }
+  function planoHtml() {
+    const P = D.plano; if (!P) return '';
+    if (P.carregando) return '<div class="md-desc">✨ Olhando seus horários livres de hoje e amanhã…</div>';
+    if (P.falhou) return '<div class="md-desc">Não consegui organizar agora. Tente de novo.</div>';
+    const nomeDia = (d) => d === hojeISO() ? 'hoje' : 'amanhã';
+    const linhas = (P.plano || []).map((x, i) => `<label class="md-row" style="gap:10px;align-items:flex-start"><input type="checkbox" data-pi="${i}" checked style="margin-top:4px;width:20px;height:20px"><div style="flex:1"><div class="md-t">${esc(limpa(x.titulo))}</div><div class="md-m">era ${esc(x.de)} → <b>${nomeDia(x.dia)} ${esc(x.hora)}</b> · ${x.dur} min${x.motivo ? ' · ' + esc(x.motivo) : ''}</div></div></label>`).join('');
+    const ign = (P.ignorados || []).length ? `<div class="md-m" style="margin:8px 0 2px">A IA sugere deixar de lado (fica como está): ${(P.ignorados).map((x) => esc(limpa(x.titulo))).join(' · ')}</div>` : '';
+    const sem = (P.sem_espaco || []).length ? `<div class="md-m" style="margin:6px 0">Sem espaço em hoje/amanhã: ${(P.sem_espaco).map((x) => esc(limpa(x.titulo))).join(' · ')}</div>` : '';
+    return `<div class="md-desc" style="border:1px solid var(--ac,#3b82f6)"><b>Plano para encaixar no seu dia</b><div class="md-m" style="margin:4px 0 8px">${esc(P.resumo || '')} Desmarque o que não quiser. Nada muda no Google até você aplicar.</div>${linhas || '<div class="md-m">Nada para encaixar.</div>'}${ign}${sem}<div style="display:flex;gap:8px;margin-top:10px">${(P.plano || []).length ? `<button class="md-btn ok" style="flex:1" data-md="aplicarplano">Aplicar selecionados</button>` : ''}<button class="md-btn gh" data-md="cancelarplano">Fechar</button></div></div>`;
+  }
   function linhaAtr(e) {
     const dt = new Date(e.inicio), dia = dt.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
     const hh = e.dia_inteiro ? 'dia todo' : hhmm(e.inicio);
@@ -156,7 +166,7 @@ export function criarMeuDia(sb, opts = {}) {
       <form class="md-add" data-md="novo"><label style="flex:1"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Nova tarefa</span><input class="md-in" name="t" maxlength="300" placeholder="Anotar algo rápido (ex.: maçaneta do 6º ano)" autocomplete="off"></label><button class="md-btn ac" type="submit">Anotar</button></form>
       <div class="md-sec"><h3>Agenda</h3><span>${D.ev.length ? `${feitosEv} de ${D.ev.length} feitos` : ''}</span></div>
       ${D.ev.map(linhaEv).join('') || '<div class="md-empty">Nada na agenda neste dia.</div>'}
-      ${ehHoje && (D.atr || []).length ? `<div class="md-sec"><h3>⚠ Atrasados da agenda</h3><span>${D.atr.length} sem check</span></div>${D.atr.slice(0, 25).map(linhaAtr).join('')}${D.atr.length > 25 ? `<div class="md-empty">+ ${D.atr.length - 25} mais antigos</div>` : ''}` : ''}
+      ${ehHoje && (D.atr || []).length ? `<div class="md-sec"><h3>⚠ Atrasados da agenda</h3><span>${D.atr.length} sem check</span></div><div style="display:flex;gap:8px;margin:2px 0 8px"><button class="md-btn ok" style="flex:1" data-md="organizar">✨ Organizar meu dia</button></div>${planoHtml()}${D.atr.slice(0, 25).map(linhaAtr).join('')}${D.atr.length > 25 ? `<div class="md-empty">+ ${D.atr.length - 25} mais antigos</div>` : ''}` : ''}
       <div class="md-sec"><h3>${ehHoje ? 'Notion · vence hoje ou atrasado' : 'Notion · vence neste dia'}</h3><span>${itensDia.length || ''}</span></div>
       ${itensDia.map(linhaItem).join('') || '<div class="md-empty">Nada do Notion para este dia.</div>'}
       <div class="md-sec"><h3>Com os setores</h3><span>${D.tarefas.length} abertas</span></div>
@@ -236,6 +246,11 @@ export function criarMeuDia(sb, opts = {}) {
       else if (a === 'aba') { D.aba = b.dataset.a; render(); }
       else if (a === 'criarev') { const sg = D.sug?.[id]; if (sg?.quando) { b.disabled = true; await rpc('evento_criar', { p_titulo: sg.titulo, p_dia: sg.quando, p_hora: sg.hora || null, p_duracao_min: 60, p_calendario: b.dataset.cal, p_descricao: sg.resumo || null }); delete D.sug[id]; toast('Evento enviado ao Google · aparece em instantes'); setTimeout(() => recarregar().catch(() => {}), 9000); render(); } }
       else if (a === 'mover') { const n = +b.dataset.n; const dia = n === 0 ? hojeISO() : addDias(hojeISO(), n); b.disabled = true; await rpc('evento_mover', { p_evento: id, p_dia: dia, p_hora: null }); toast(n === 0 ? 'Passou para hoje' : 'Passou para amanhã'); await carregar(); render(); }
+      else if (a === 'organizar') { D.plano = { carregando: true }; render(); const x = await sb.functions.invoke('organizar-dia', { body: {} }); D.plano = (x.error || !x.data || x.data.erro) ? { falhou: true } : x.data; render(); }
+      else if (a === 'cancelarplano') { D.plano = null; render(); }
+      else if (a === 'aplicarplano') { const marc = [...ov.querySelectorAll('input[data-pi]:checked')].map((i) => D.plano.plano[+i.dataset.pi]).filter(Boolean); if (!marc.length) { toast('Nada marcado'); return; } b.disabled = true; let ok = 0;
+        for (const x of marc) { try { await rpc('evento_mover', { p_evento: x.id, p_dia: x.dia, p_hora: x.hora }); ok++; } catch (er) { /* segue com os outros */ } }
+        D.plano = null; toast(ok + ' de ' + marc.length + ' encaixados · indo para o Google'); await carregar(); render(); }
       else if (a === 'ignorarsug') { delete D.sug[id]; render(); }
       else if (a === 'aprovarsug') { const sg = D.sug?.[id]; if (sg?.para) { await rpc('tarefa_direcionar', { p_tarefa: id, p_para: sg.para, p_texto: sg.resumo || null }); delete D.sug[id]; toast('Foi para ' + nomeSetor(sg.para)); await carregar(); render(); } }
       else if (a === 'para') { D.para = id || null; render(); }
