@@ -407,7 +407,7 @@ const ilha=new THREE.Group(); ilha.visible=false; world.add(ilha);
 }
 // Modelo feito no Blender (modelos/krbc.blend): substitui o esboço em código quando carrega
 new GLTFLoader().load('krbc.glb',g=>{ const m=g.scene; m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; if(o.material&&o.material.metalness>.5) o.material.envMapIntensity=1; } });
-  while(krbc.children.length) krbc.remove(krbc.children[0]); krbc.add(m); const sg2=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:rainbowTex('KRBC','',{bg:'#ffffff'}),side:THREE.DoubleSide})); sg2.position.set(0,20.4,0); sg2.scale.set(.9,.9,.9); krbc.add(sg2); },undefined,()=>{ /* mantém o esboço */ });
+  while(krbc.children.length) krbc.remove(krbc.children[0]); krbc.add(m); const sg2=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:rainbowTex('KRBC','',{bg:'#ffffff'}),side:THREE.DoubleSide})); sg2.position.set(0,40,0); sg2.scale.set(1.15,1.15,1.15); krbc.add(sg2); },undefined,()=>{ /* mantém o esboço */ });
 const SKY={escola:{bg:'#a9dcf7',fog:[180,420]},pessoal:{bg:'#b9e3f7',fog:[320,1300]}};
 function applyMundo(){
   MUNDOP=OFFICES[office].kind==='pessoal';
@@ -419,7 +419,7 @@ function applyMundo(){
   const sk=SKY[MUNDOP?'pessoal':'escola']; if(typeof night==='undefined'||!night){ scene.background.set(sk.bg); scene.fog.color.set(sk.bg); } scene.fog.near=sk.fog[0]; scene.fog.far=sk.fog[1];
   if(MUNDOP){ if(!player.savedEsc) player.savedEsc={x:player.x,z:player.z,f:player.f,o:player.o};
     if(player.seat){ player.seat.who=null; player.seat=null; } player.sit=false; player.state='idle'; player.path=[]; player.o=true; player.f=0; player.x=24; player.z=26; player.m.g.position.set(24,.02,26);
-    flyTo(new THREE.Vector3(62,34,74),new THREE.Vector3(0,7,0),1.4);
+    flyTo(new THREE.Vector3(84,50,98),new THREE.Vector3(0,14,0),1.4);
   } else { const sv=player.savedEsc; if(sv){ player.path=[]; player.state='idle'; Object.assign(player,sv); player.m.g.position.set(sv.x,ptY(player),sv.z); player.savedEsc=null; setView(-1); } }
   shadowTick=0; renderer.shadowMap.needsUpdate=true;
 }
@@ -430,7 +430,7 @@ const alasDoEsc=()=>ESTR.filter(q=>q.tipo==='ala'&&q.escritorio_id===office);
 const alaDim=e=>(e.rot||0)%2?{w:AD,d:AW}:{w:AW,d:AD};
 function alaPos(e){ if(e.pos_x!=null&&e.pos_z!=null) return {x:e.pos_x,z:e.pos_z}; const i=Math.max(0,alasDoEsc().indexOf(e)); return MUNDOP?{x:-40,z:-30+i*22}:{x:40+i*26,z:-34}; }
 function alaValida(e,x,z){ const d=alaDim(e);
-  if(MUNDOP){ const r=Math.hypot(x,z); if(r>46||r<34) return false; }
+  if(MUNDOP){ const r=Math.hypot(x,z); if(r>46||r<38) return false; }
   else { if(x+d.w/2+1>X0-1&&x-d.w/2-1<X1+1&&z+d.d/2+1>Z0-1&&z-d.d/2-1<Z1+1) return false; if(Math.abs(x)>150||Math.abs(z)>150) return false; }
   return !alasDoEsc().some(o=>{ if(o===e||(e.id&&o.id===e.id)) return false; const p=alaPos(o), dd=alaDim(o); return Math.abs(p.x-x)<(dd.w+d.w)/2+1 && Math.abs(p.z-z)<(dd.d+d.d)/2+1; });
 }
@@ -501,7 +501,7 @@ addEventListener('pointerdown',e=>{ if(!BUILD.on||e.target!==canvas) return; mou
   if(ray.intersectObject(BUILD.g,true).length){ const p=groundPt(e); BUILD.drag=true; controls.enabled=false; BUILD.off={x:(p?p.x:BUILD.x)-BUILD.x,z:(p?p.z:BUILD.z)-BUILD.z}; } },true);
 addEventListener('pointermove',e=>{ if(!BUILD.drag) return; const p=groundPt(e); if(p) moveGhost(p.x-BUILD.off.x,p.z-BUILD.off.z); },true);
 const buildEndDrag=()=>{ if(BUILD.drag){ BUILD.drag=false; controls.enabled=true; } }; addEventListener('pointerup',buildEndDrag,true); addEventListener('pointercancel',buildEndDrag,true);
-if(location.search.includes('debug')) window.__dbg={startBuild,ESTR,construirAlas,BUILD,moveGhost,alaMenu};
+if(location.search.includes('debug')) window.__dbg={trocaMundo,startBuild,ESTR,construirAlas,BUILD,moveGhost,alaMenu};
 function alaMenu(e){
   const salas=ESTR.filter(x=>x.tipo==='sala'&&x.ala_id===e.id);
   openSheet(`<h2>${esc(e.nome)}</h2><div class="sub">${e.andares} andar(es) · ${salas.length} sala(s)</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="am-mv">Mover / girar</button><button class="btn" id="am-sa">＋ Sala</button><button class="btn" id="am-an"${e.andares>=4?' disabled':''}>＋ Andar</button></div>${salas.map(s=>`<div class="sub" style="margin-top:8px">• ${esc(s.nome)} · ${(s.andar||0)+1}º andar</div>`).join('')}<div class="sub" id="am-m" style="margin-top:8px"></div>`);
@@ -534,7 +534,7 @@ function buildOffice(){
   botAgents=[];
   for(const d of OFFICES[office].bots){
     if(d.sala==='tenis'){ const a=spawn({...d,look:lookDe(d),o:true,f:0,x:TX-9,z:TZ,speed:4}); a.tennis=true; racket(a,'#a6cf4a'); botAgents.push(a); continue; }
-    if(OFFICES[office].kind==='pessoal'){ const i=botAgents.length, ang=i*2.2+.6, r=13+(i%3)*2.6; const a=spawn({...d,look:lookDe(d),o:true,f:0,x:Math.cos(ang)*r,z:Math.sin(ang)*r,speed:1.5}); a.free=true; a.pess=true; a.home={}; botAgents.push(a); continue; }
+    if(OFFICES[office].kind==='pessoal'){ const i=botAgents.length, ang=i*2.2+.6, r=25+(i%3)*3; const a=spawn({...d,look:lookDe(d),o:true,f:0,x:Math.cos(ang)*r,z:Math.sin(ang)*r,speed:1.5}); a.free=true; a.pess=true; a.home={}; botAgents.push(a); continue; }
     const s=freeSeat(d.sala)||freeSeat('foco')||seats.find(x=>!x.who&&x.scr&&!x.kaio); if(!s) continue; const hh=hashN(d.id); const a=spawn({...d,look:lookDe(d),o:false,f:s.f,x:s.x,z:s.z});
     a.seat=s; s.who=a; a.sit=true; a.state='sit'; a.timer=8+Math.random()*30; a.m.g.rotation.y=s.ry; a.home=s; botAgents.push(a);
   }
@@ -546,7 +546,7 @@ function buildOffice(){
 }
 function behave(a){
   if(a.isPlayer||a.tennis||a.npc) return;
-  if(a.free){ if(a.state==='idle'&&a.timer<=0){ const ang=Math.random()*6.283, r=13+Math.random()*9; goTo(a,{f:0,x:Math.cos(ang)*r,z:Math.sin(ang)*r,o:true},()=>{ a.state='idle'; a.timer=6+Math.random()*12; }); } return; }
+  if(a.free){ if(a.state==='idle'&&a.timer<=0){ const ang=Math.random()*6.283, r=24+Math.random()*9; goTo(a,{f:0,x:Math.cos(ang)*r,z:Math.sin(ang)*r,o:true},()=>{ a.state='idle'; a.timer=6+Math.random()*12; }); } return; }
   if(a.state==='sit'&&a.timer<=0){
     const opts=[ ()=>{ const s=seats.find(s=>s.room==='cafe'&&!s.who); s&&sitAt(a,s); },
       ()=>{ const b=BENCH[Math.floor(Math.random()*BENCH.length)]; goTo(a,{f:0,x:b.x+(Math.random()-.5)*2,z:b.z+1.5,o:true},()=>{a.state='idle';a.timer=10+Math.random()*10;}); },

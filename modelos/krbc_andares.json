@@ -1,0 +1,67 @@
+{
+ "altura_total": 45.699999999999996,
+ "z_base": 3.4,
+ "piso": 2.4,
+ "andares": [
+  {
+   "n": 1,
+   "nome": "Garagem e recepção",
+   "z": 3.4
+  },
+  {
+   "n": 2,
+   "nome": "Recepção e lobby",
+   "z": 5.8
+  },
+  {
+   "n": 3,
+   "nome": "Escritório aberto",
+   "z": 8.2
+  },
+  {
+   "n": 4,
+   "nome": "Salas de reunião",
+   "z": 10.6
+  },
+  {
+   "n": 5,
+   "nome": "Estúdio de criação",
+   "z": 13.0
+  },
+  {
+   "n": 6,
+   "nome": "Academia",
+   "z": 15.4
+  },
+  {
+   "n": 7,
+   "nome": "Biblioteca",
+   "z": 17.799999999999997
+  },
+  {
+   "n": 8,
+   "nome": "Sala de jogos",
+   "z": 20.2
+  },
+  {
+   "n": 9,
+   "nome": "Lounge e cozinha",
+   "z": 22.599999999999998
+  },
+  {
+   "n": 10,
+   "nome": "Sala do Kaio",
+   "z": 24.999999999999996
+  },
+  {
+   "n": 11,
+   "nome": "Mirante",
+   "z": 27.4
+  },
+  {
+   "n": 12,
+   "nome": "Heliponto",
+   "z": 29.799999999999997
+  }
+ ]
+}
