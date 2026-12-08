@@ -425,45 +425,104 @@ function applyMundo(){
 }
 // ===== Alas construídas pelo menu "Construir" =====
 const alasG=new THREE.Group(); world.add(alasG); let ESTR=[]; const alaLabels=[];
+const AW=20, AD=14, AH=3.6, GRID=2;
+const alasDoEsc=()=>ESTR.filter(q=>q.tipo==='ala'&&q.escritorio_id===office);
+const alaDim=e=>(e.rot||0)%2?{w:AD,d:AW}:{w:AW,d:AD};
+function alaPos(e){ if(e.pos_x!=null&&e.pos_z!=null) return {x:e.pos_x,z:e.pos_z}; const i=Math.max(0,alasDoEsc().indexOf(e)); return MUNDOP?{x:-40,z:-30+i*22}:{x:40+i*26,z:-34}; }
+function alaValida(e,x,z){ const d=alaDim(e);
+  if(MUNDOP){ const r=Math.hypot(x,z); if(r>46||r<34) return false; }
+  else { if(x+d.w/2+1>X0-1&&x-d.w/2-1<X1+1&&z+d.d/2+1>Z0-1&&z-d.d/2-1<Z1+1) return false; if(Math.abs(x)>150||Math.abs(z)>150) return false; }
+  return !alasDoEsc().some(o=>{ if(o===e||(e.id&&o.id===e.id)) return false; const p=alaPos(o), dd=alaDim(o); return Math.abs(p.x-x)<(dd.w+d.w)/2+1 && Math.abs(p.z-z)<(dd.d+d.d)/2+1; });
+}
+function montarAla(e){
+  const g=new THREE.Group(); const W=AW,D=AD,H=AH,N=e.andares||2, cor=e.cor||'#3b82f6';
+  for(let f=0;f<N;f++){ const y=f*H;
+    box(g,W+.6,.3,D+.6,f%2?'#e2e8f0':'#cbd5e1',0,y-.3,0);
+    flat(g,W-.2,D-.2,'#f1f5f9',0,y+.02,0);
+    for(const [w,x,z,r] of [[W,0,-D/2,0],[W,0,D/2,0],[D,-W/2,0,Math.PI/2],[D,W/2,0,Math.PI/2]]){ const p=new THREE.Mesh(BOXG,glassM); p.scale.set(w,H-.3,.06); p.position.set(x,y+(H-.3)/2,z); p.rotation.y=r; g.add(p); }
+    for(const [x,z] of [[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2],[0,-D/2],[0,D/2]]) box(g,.35,H-.3,.35,cor,x,y,z);
+  }
+  box(g,W+.8,.35,D+.8,cor,0,N*H-.3,0);
+  box(g,6,2.4,.12,'#64748b',0,0,D/2+.1);
+  const salas=e.id?ESTR.filter(x=>x.tipo==='sala'&&x.ala_id===e.id):[]; const cnt={}; const marcas=[];
+  salas.forEach(sa=>{ const f=Math.min(sa.andar||0,N-1), k=cnt[f]=(cnt[f]||0); cnt[f]++; const col=k%3,row=Math.floor(k/3)%2, sw=6,sd=5.2, x=-W/2+3.6+col*(sw+.4), z=-D/2+3.2+row*(sd+.6), y=f*H;
+    flat(g,sw,sd,sa.cor||'#fde68a',x,y+.04,z);
+    box(g,sw,.9,.1,sa.cor||'#fde68a',x,y,z+sd/2); box(g,.1,.9,sd,sa.cor||'#fde68a',x+sw/2,y,z);
+    marcas.push({sa,x,y:y+1.6,z}); });
+  return {g,N,marcas};
+}
 function construirAlas(){
   while(alasG.children.length) alasG.remove(alasG.children[0]);
   alaLabels.forEach(l=>l.el.remove()); alaLabels.length=0;
-  const lista=ESTR.filter(e=>e.escritorio_id===office&&e.tipo==='ala');
-  lista.forEach((e,i)=>{
-    const g=new THREE.Group(); if(MUNDOP) g.position.set(-40,0,-30+i*22); else g.position.set(40+i*26,0,-34); alasG.add(g);
-    const W=20,D=14,H=3.6,N=e.andares||2, cor=e.cor||'#3b82f6';
-    for(let f=0;f<N;f++){ const y=f*H;
-      box(g,W+.6,.3,D+.6,f%2?'#e2e8f0':'#cbd5e1',0,y-.3,0);
-      flat(g,W-.2,D-.2,'#f1f5f9',0,y+.02,0);
-      for(const [w,x,z,r] of [[W,0,-D/2,0],[W,0,D/2,0],[D,-W/2,0,Math.PI/2],[D,W/2,0,Math.PI/2]]){ const p=new THREE.Mesh(BOXG,glassM); p.scale.set(w,H-.3,.06); p.position.set(x,y+(H-.3)/2,z); p.rotation.y=r; g.add(p); }
-      for(const [x,z] of [[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2],[0,-D/2],[0,D/2]]) box(g,.35,H-.3,.35,cor,x,y,z);
-    }
-    box(g,W+.8,.35,D+.8,cor,0,N*H-.3,0);
-    box(g,6,2.4,.12,'#64748b',0,0,D/2+.1);
-    const salas=ESTR.filter(x=>x.tipo==='sala'&&x.ala_id===e.id); const cnt={};
-    salas.forEach(sa=>{ const f=Math.min(sa.andar||0,N-1), k=cnt[f]=(cnt[f]||0); cnt[f]++; const col=k%3,row=Math.floor(k/3)%2, sw=6,sd=5.2, x=-W/2+3.6+col*(sw+.4), z=-D/2+3.2+row*(sd+.6), y=f*H;
-      flat(g,sw,sd,sa.cor||'#fde68a',x,y+.04,z);
-      box(g,sw,.9,.1,sa.cor||'#fde68a',x,y,z+sd/2); box(g,.1,.9,sd,sa.cor||'#fde68a',x+sw/2,y,z);
-      const sl=document.createElement('div'); sl.className='room'; sl.textContent=sa.nome; sl.style.pointerEvents='auto'; sl.onclick=ev=>{ ev.stopPropagation(); toast('Sala '+sa.nome+' · '+e.nome+' · '+(f+1)+'º andar'); }; labelsEl.appendChild(sl);
-      alaLabels.push({el:sl,pos:new THREE.Vector3(g.position.x+x,g.position.y+y+1.6,g.position.z+z)}); });
-    const el=document.createElement('div'); el.className='room'; el.textContent=e.nome; el.style.pointerEvents='auto'; el.onclick=ev=>{ ev.stopPropagation(); toast('Ala '+e.nome+' construída · salas e agentes entram na próxima etapa'); }; labelsEl.appendChild(el);
-    alaLabels.push({el,pos:new THREE.Vector3(g.position.x,N*H+2,g.position.z)});
+  alasDoEsc().forEach(e=>{
+    if(BUILD.on&&BUILD.e&&BUILD.e.id&&BUILD.e.id===e.id) return;
+    const {g,N,marcas}=montarAla(e); const p=alaPos(e); g.position.set(p.x,0,p.z); g.rotation.y=-(e.rot||0)*Math.PI/2; alasG.add(g);
+    marcas.forEach(m=>{ const sl=document.createElement('div'); sl.className='room'; sl.textContent=m.sa.nome; sl.style.pointerEvents='auto'; sl.onclick=ev=>{ ev.stopPropagation(); toast('Sala '+m.sa.nome+' · '+e.nome+' · '+((m.sa.andar||0)+1)+'º andar'); }; labelsEl.appendChild(sl);
+      const c=Math.cos(-(e.rot||0)*Math.PI/2), s_=Math.sin(-(e.rot||0)*Math.PI/2); alaLabels.push({el:sl,pos:new THREE.Vector3(p.x+m.x*c+m.z*s_,m.y,p.z-m.x*s_+m.z*c)}); });
+    const el=document.createElement('div'); el.className='room'; el.textContent=e.nome; el.style.pointerEvents='auto'; el.onclick=ev=>{ ev.stopPropagation(); alaMenu(e); }; labelsEl.appendChild(el);
+    alaLabels.push({el,pos:new THREE.Vector3(p.x,N*AH+2,p.z)});
   });
 }
-function construirMenu(){
-  const alas=ESTR.filter(e=>e.escritorio_id===office&&e.tipo==='ala');
-  const opAla=alas.map(a=>`<option value="${a.id}">${a.nome} (${a.andares} and.)</option>`).join('');
-  openSheet(`<h2>Construir</h2><div class="sub">Nada é apagado. Salas e andares ficam nas alas que você criar.</div><form id="cf2" class="form"><label>O que construir<select id="ct"><option value="ala">Nova ala</option><option value="sala"${alas.length?'':' disabled'}>Nova sala numa ala</option><option value="andar"${alas.length?'':' disabled'}>Novo andar numa ala</option></select></label><label id="lal" style="display:none">Ala<select id="cl">${opAla}</select></label><label id="lnm">Nome<input id="cn" maxlength="40" placeholder="Ex.: Salas de aula"></label><label id="lan">Andares da ala<select id="ca"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label id="lsa" style="display:none">Andar da sala<select id="cs"><option value="0">Térreo</option><option value="1">1º andar</option><option value="2">2º andar</option><option value="3">3º andar</option></select></label><label id="lco">Cor<input id="cc2" type="color" value="#3b82f6"></label><div class="row"><button class="btn" type="submit">Construir</button></div><div class="sub" id="cm" style="margin-top:8px"></div></form>`);
+/* ---- Modo posicionar (como nos jogos de construção): bloco fantasma, grade, arrastar, girar ---- */
+const BUILD={on:false,e:null,x:0,z:0,rot:0,g:null,grid:null,drag:false,off:{x:0,z:0},valid:true,mats:[]};
+const bb=document.createElement('div'); bb.id='buildbar';
+bb.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:60;display:none;gap:6px;padding:10px;background:rgba(255,255,255,.96);border-radius:20px;box-shadow:0 10px 34px rgba(0,0,0,.28);font:700 13px "Plus Jakarta Sans",sans-serif;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw;color:#121212';
+const bbB=(id,t,bg,fg)=>`<button id="${id}" style="min-width:44px;min-height:44px;border:0;border-radius:14px;background:${bg||'#eceae4'};color:${fg||'#121212'};font:inherit;padding:0 12px;cursor:pointer">${t}</button>`;
+bb.innerHTML=`<div id="bb-msg" style="width:100%;text-align:center;font-weight:600;font-size:12.5px;color:#555">Arraste o bloco ou toque no chão</div>${bbB('bb-l','◀')}${bbB('bb-u','▲')}${bbB('bb-d','▼')}${bbB('bb-r','▶')}${bbB('bb-rot','⟲ Girar')}${bbB('bb-no','Cancelar')}${bbB('bb-ok','✓ Confirmar','#1B7F52','#fff')}`;
+document.body.appendChild(bb);
+const plane0=new THREE.Plane(new THREE.Vector3(0,1,0),0), tmpV=new THREE.Vector3();
+function groundPt(e){ mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(mouse,camera); return ray.ray.intersectPlane(plane0,tmpV)?{x:tmpV.x,z:tmpV.z}:null; }
+function tintGhost(){ BUILD.mats.forEach(m=>{ if(m.emissive){ m.emissive.set(BUILD.valid?'#16a34a':'#dc2626'); m.emissiveIntensity=.55; } }); const msg=document.getElementById('bb-msg'); if(msg){ msg.textContent=BUILD.valid?'Pode construir aqui · arraste ou use as setas':'Aqui não dá: encosta em outra construção'; msg.style.color=BUILD.valid?'#1B7F52':'#C8372A'; } }
+function moveGhost(x,z){ BUILD.x=Math.round(x/GRID)*GRID; BUILD.z=Math.round(z/GRID)*GRID; BUILD.g.position.set(BUILD.x,.02,BUILD.z); BUILD.grid.position.set(BUILD.x,.05,BUILD.z); BUILD.e.rot=BUILD.rot; BUILD.valid=alaValida(BUILD.e,BUILD.x,BUILD.z); tintGhost(); }
+function startBuild(e){
+  BUILD.on=true; BUILD.e=e; BUILD.rot=e.rot||0; closeSheet(); if(!MUNDOP&&view>=0) setView(-1); construirAlas();
+  const {g}=montarAla(e); BUILD.g=g; BUILD.mats=[];
+  g.traverse(o=>{ if(o.isMesh){ o.castShadow=false; const m=o.material.clone(); m.transparent=true; m.opacity=Math.min(m.opacity??1,.6); m.depthWrite=false; o.material=m; BUILD.mats.push(m); } });
+  g.rotation.y=-BUILD.rot*Math.PI/2; world.add(g);
+  BUILD.grid=new THREE.GridHelper(AW*3,AW*3/GRID,'#ffffff','#ffffff'); BUILD.grid.material.transparent=true; BUILD.grid.material.opacity=.35; BUILD.grid.material.depthWrite=false; world.add(BUILD.grid);
+  const base=(e.pos_x!=null&&e.pos_z!=null)?{x:e.pos_x,z:e.pos_z}:{x:controls.target.x,z:controls.target.z};
+  let best=null; for(let r=0;r<=60&&!best;r+=GRID) for(let a=0;a<360&&!best;a+=30){ const x=Math.round((base.x+Math.cos(a*Math.PI/180)*r)/GRID)*GRID, z=Math.round((base.z+Math.sin(a*Math.PI/180)*r)/GRID)*GRID; BUILD.e.rot=BUILD.rot; if(alaValida(BUILD.e,x,z)) best={x,z}; }
+  moveGhost(best?best.x:base.x,best?best.z:base.z);
+  flyTo(new THREE.Vector3(BUILD.x+28,44,BUILD.z+38),new THREE.Vector3(BUILD.x,0,BUILD.z),1.0);
+  bb.style.display='flex'; document.body.classList.add('building');
+}
+function endBuild(){ if(BUILD.g){ world.remove(BUILD.g); BUILD.g=null; } if(BUILD.grid){ world.remove(BUILD.grid); BUILD.grid=null; } BUILD.on=false; BUILD.e=null; BUILD.drag=false; controls.enabled=true; bb.style.display='none'; document.body.classList.remove('building'); construirAlas(); }
+function nudge(dir){ const fx=controls.target.x-camera.position.x, fz=controls.target.z-camera.position.z; const F=Math.abs(fx)>Math.abs(fz)?{x:Math.sign(fx),z:0}:{x:0,z:Math.sign(fz)}, R={x:-F.z,z:F.x}; const v=dir==='u'?F:dir==='d'?{x:-F.x,z:-F.z}:dir==='r'?R:{x:-R.x,z:-R.z}; moveGhost(BUILD.x+v.x*GRID,BUILD.z+v.z*GRID); }
+bb.addEventListener('click',async ev=>{ const id=ev.target.closest('button')?.id; if(!id||!BUILD.on) return;
+  if(id==='bb-l') nudge('l'); else if(id==='bb-r') nudge('r'); else if(id==='bb-u') nudge('u'); else if(id==='bb-d') nudge('d');
+  else if(id==='bb-rot'){ BUILD.rot=(BUILD.rot+1)%4; BUILD.g.rotation.y=-BUILD.rot*Math.PI/2; moveGhost(BUILD.x,BUILD.z); }
+  else if(id==='bb-no'){ endBuild(); toast('Cancelado · nada foi alterado'); }
+  else if(id==='bb-ok'){ if(!BUILD.valid){ toast('Aqui não dá: encosta em outra construção'); return; }
+    if(!LIVE){ toast('Só no app ao vivo'); return; } const e=BUILD.e, pos={pos_x:BUILD.x,pos_z:BUILD.z,rot:BUILD.rot};
+    if(e.id){ const r=await sb.from('campus_estruturas').update(pos).eq('id',e.id).select().single(); if(r.error){ toast('Não deu: '+r.error.message); return; } Object.assign(e,r.data); toast('Ala movida'); }
+    else { const r=await sb.from('campus_estruturas').insert({escritorio_id:e.escritorio_id,tipo:'ala',nome:e.nome,andares:e.andares,cor:e.cor,...pos}).select().single(); if(r.error){ toast('Não deu: '+r.error.message); return; } ESTR.push(r.data); toast('Ala construída'); }
+    endBuild(); } });
+addEventListener('pointerdown',e=>{ if(!BUILD.on||e.target!==canvas) return; mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(mouse,camera);
+  if(ray.intersectObject(BUILD.g,true).length){ const p=groundPt(e); BUILD.drag=true; controls.enabled=false; BUILD.off={x:(p?p.x:BUILD.x)-BUILD.x,z:(p?p.z:BUILD.z)-BUILD.z}; } },true);
+addEventListener('pointermove',e=>{ if(!BUILD.drag) return; const p=groundPt(e); if(p) moveGhost(p.x-BUILD.off.x,p.z-BUILD.off.z); },true);
+const buildEndDrag=()=>{ if(BUILD.drag){ BUILD.drag=false; controls.enabled=true; } }; addEventListener('pointerup',buildEndDrag,true); addEventListener('pointercancel',buildEndDrag,true);
+if(location.search.includes('debug')) window.__dbg={startBuild,ESTR,construirAlas,BUILD,moveGhost,alaMenu};
+function alaMenu(e){
+  const salas=ESTR.filter(x=>x.tipo==='sala'&&x.ala_id===e.id);
+  openSheet(`<h2>${esc(e.nome)}</h2><div class="sub">${e.andares} andar(es) · ${salas.length} sala(s)</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="am-mv">Mover / girar</button><button class="btn" id="am-sa">＋ Sala</button><button class="btn" id="am-an"${e.andares>=4?' disabled':''}>＋ Andar</button></div>${salas.map(s=>`<div class="sub" style="margin-top:8px">• ${esc(s.nome)} · ${(s.andar||0)+1}º andar</div>`).join('')}<div class="sub" id="am-m" style="margin-top:8px"></div>`);
+  document.getElementById('am-mv').onclick=()=>startBuild(e);
+  document.getElementById('am-sa').onclick=()=>construirMenu(e.id,'sala');
+  document.getElementById('am-an').onclick=async()=>{ const m=document.getElementById('am-m'); m.textContent='Construindo…'; const r=await sb.from('campus_estruturas').update({andares:e.andares+1}).eq('id',e.id).select().single(); if(r.error){ m.textContent='Não deu: '+r.error.message; return; } Object.assign(e,r.data); construirAlas(); closeSheet(); toast('Andar construído'); };
+}
+function construirMenu(preAla,preTipo){
+  const alas=alasDoEsc();
+  const opAla=alas.map(a=>`<option value="${a.id}"${a.id===preAla?' selected':''}>${esc(a.nome)} (${a.andares} and.)</option>`).join('');
+  openSheet(`<h2>Construir</h2><div class="sub">Nada é apagado. Você escolhe onde fica a ala no mapa.</div><form id="cf2" class="form"><label>O que construir<select id="ct"><option value="ala">Nova ala</option><option value="sala"${alas.length?'':' disabled'}${preTipo==='sala'?' selected':''}>Nova sala numa ala</option><option value="andar"${alas.length?'':' disabled'}>Novo andar numa ala</option></select></label><label id="lal" style="display:none">Ala<select id="cl">${opAla}</select></label><label id="lnm">Nome<input id="cn" maxlength="40" placeholder="Ex.: Salas de aula"></label><label id="lan">Andares da ala<select id="ca"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label id="lsa" style="display:none">Andar da sala<select id="cs"><option value="0">Térreo</option><option value="1">1º andar</option><option value="2">2º andar</option><option value="3">3º andar</option></select></label><label id="lco">Cor<input id="cc2" type="color" value="#3b82f6"></label><div class="row"><button class="btn" type="submit" id="cbtn">Escolher lugar no mapa →</button></div><div class="sub" id="cm" style="margin-top:8px"></div></form>`);
   const ct=document.getElementById('ct'), show=(id,v)=>document.getElementById(id).style.display=v?'':'none';
-  ct.onchange=()=>{ const t=ct.value; show('lal',t!=='ala'); show('lnm',t!=='andar'); show('lan',t==='ala'); show('lsa',t==='sala'); show('lco',t!=='andar'); };
+  const sync=()=>{ const t=ct.value; show('lal',t!=='ala'); show('lnm',t!=='andar'); show('lan',t==='ala'); show('lsa',t==='sala'); show('lco',t!=='andar'); document.getElementById('cbtn').textContent=t==='ala'?'Escolher lugar no mapa →':'Construir'; };
+  ct.onchange=sync; sync();
   document.getElementById('cf2').onsubmit=async ev=>{ ev.preventDefault(); const m=document.getElementById('cm'); const t=ct.value;
     if(!LIVE){ m.textContent='Só no app ao vivo'; return; }
     const nome=document.getElementById('cn').value.trim(), cor=document.getElementById('cc2').value;
     if(t!=='andar'&&!nome){ m.textContent='Dê um nome'; return; }
+    if(t==='ala'){ startBuild({id:null,tipo:'ala',escritorio_id:office,nome,andares:+document.getElementById('ca').value,cor,rot:0}); return; }
     m.textContent='Construindo…';
-    if(t==='ala'){ const r=await sb.from('campus_estruturas').insert({escritorio_id:office,tipo:'ala',nome,andares:+document.getElementById('ca').value,cor}).select().single();
-      if(r.error){ m.textContent='Não deu: '+r.error.message; return; } ESTR.push(r.data); toast('Ala construída'); }
-    else if(t==='sala'){ const ala=document.getElementById('cl').value; const r=await sb.from('campus_estruturas').insert({escritorio_id:office,tipo:'sala',nome,andares:1,cor,ala_id:ala,andar:+document.getElementById('cs').value}).select().single();
+    if(t==='sala'){ const ala=document.getElementById('cl').value; const r=await sb.from('campus_estruturas').insert({escritorio_id:office,tipo:'sala',nome,andares:1,cor,ala_id:ala,andar:+document.getElementById('cs').value}).select().single();
       if(r.error){ m.textContent='Não deu: '+r.error.message; return; } ESTR.push(r.data); toast('Sala construída'); }
     else { const a=ESTR.find(x=>x.id===document.getElementById('cl').value); if(!a) return; if(a.andares>=4){ m.textContent='Máximo de 4 andares'; return; }
       const r=await sb.from('campus_estruturas').update({andares:a.andares+1}).eq('id',a.id).select().single();
@@ -552,6 +611,7 @@ canvas.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY,t:perfo
 canvas.addEventListener('pointerup',e=>{ if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); if(moved<8&&performance.now()-down.t<450) tap(e); down=null; });
 const visibleChain=o=>{ while(o){ if(!o.visible) return false; o=o.parent; } return true; };
 function tap(e){
+  if(BUILD.on){ mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(mouse,camera); if(!ray.intersectObject(BUILD.g,true).length){ const p=groundPt(e); if(p) moveGhost(p.x,p.z); } return; }
   mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(mouse,camera);
   const botMeshes=[]; agents.forEach(a=>{ if(a.m.g.visible) a.m.g.traverse(o=>{ if(o.isMesh){ o.userData.agent=a; botMeshes.push(o);} }); });
   const hit=ray.intersectObjects([...botMeshes,...clickables],false).find(h=>visibleChain(h.object));
