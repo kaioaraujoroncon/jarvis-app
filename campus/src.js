@@ -407,7 +407,7 @@ const ilha=new THREE.Group(); ilha.visible=false; world.add(ilha);
 }
 // Modelo feito no Blender (modelos/krbc.blend): substitui o esboço em código quando carrega
 new GLTFLoader().load('krbc.glb',g=>{ const m=g.scene; m.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; if(o.material&&o.material.metalness>.5) o.material.envMapIntensity=1; } });
-  while(krbc.children.length) krbc.remove(krbc.children[0]); krbc.add(m); const sg2=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),new THREE.MeshBasicMaterial({map:rainbowTex('KRBC','',{bg:'#ffffff'}),side:THREE.DoubleSide})); sg2.position.set(0,40,0); sg2.scale.set(1.15,1.15,1.15); krbc.add(sg2); },undefined,()=>{ /* mantém o esboço */ });
+  while(krbc.children.length) krbc.remove(krbc.children[0]); krbc.add(m); },undefined,()=>{ /* mantém o esboço */ });
 const SKY={escola:{bg:'#a9dcf7',fog:[180,420]},pessoal:{bg:'#b9e3f7',fog:[320,1300]}};
 function applyMundo(){
   MUNDOP=OFFICES[office].kind==='pessoal';
@@ -419,7 +419,7 @@ function applyMundo(){
   const sk=SKY[MUNDOP?'pessoal':'escola']; if(typeof night==='undefined'||!night){ scene.background.set(sk.bg); scene.fog.color.set(sk.bg); } scene.fog.near=sk.fog[0]; scene.fog.far=sk.fog[1];
   if(MUNDOP){ if(!player.savedEsc) player.savedEsc={x:player.x,z:player.z,f:player.f,o:player.o};
     if(player.seat){ player.seat.who=null; player.seat=null; } player.sit=false; player.state='idle'; player.path=[]; player.o=true; player.f=0; player.x=24; player.z=26; player.m.g.position.set(24,.02,26);
-    flyTo(new THREE.Vector3(84,50,98),new THREE.Vector3(0,14,0),1.4);
+    flyTo(new THREE.Vector3(92,58,108),new THREE.Vector3(0,17,0),1.4);
   } else { const sv=player.savedEsc; if(sv){ player.path=[]; player.state='idle'; Object.assign(player,sv); player.m.g.position.set(sv.x,ptY(player),sv.z); player.savedEsc=null; setView(-1); } }
   shadowTick=0; renderer.shadowMap.needsUpdate=true;
 }
@@ -504,15 +504,21 @@ const buildEndDrag=()=>{ if(BUILD.drag){ BUILD.drag=false; controls.enabled=true
 if(location.search.includes('debug')) window.__dbg={trocaMundo,startBuild,ESTR,construirAlas,BUILD,moveGhost,alaMenu};
 function alaMenu(e){
   const salas=ESTR.filter(x=>x.tipo==='sala'&&x.ala_id===e.id);
-  openSheet(`<h2>${esc(e.nome)}</h2><div class="sub">${e.andares} andar(es) · ${salas.length} sala(s)</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="am-mv">Mover / girar</button><button class="btn" id="am-sa">＋ Sala</button><button class="btn" id="am-an"${e.andares>=4?' disabled':''}>＋ Andar</button></div>${salas.map(s=>`<div class="sub" style="margin-top:8px">• ${esc(s.nome)} · ${(s.andar||0)+1}º andar</div>`).join('')}<div class="sub" id="am-m" style="margin-top:8px"></div>`);
+  openSheet(`<h2>${esc(e.nome)}</h2><div class="sub">${e.andares} andar(es) · ${salas.length} sala(s)</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="am-mv">Mover / girar</button><button class="btn" id="am-sa">＋ Sala</button><button class="btn" id="am-an"${e.andares>=4?' disabled':''}>＋ Andar</button><button class="btn" id="am-ra"${e.andares<=1?' disabled':''}>－ Andar</button><button class="btn" id="am-del" style="background:#e11d48;color:#fff">🗑 Remover ala</button></div>${salas.map(s=>`<div class="sub" style="margin-top:8px;display:flex;justify-content:space-between;gap:8px"><span>• ${esc(s.nome)} · ${(s.andar||0)+1}º andar</span><button class="btn" data-rs="${s.id}" style="padding:2px 10px">✕</button></div>`).join('')}<div class="sub" id="am-m" style="margin-top:8px"></div>`);
   document.getElementById('am-mv').onclick=()=>startBuild(e);
   document.getElementById('am-sa').onclick=()=>construirMenu(e.id,'sala');
+  const msg=t=>{ const m=document.getElementById('am-m'); if(m) m.textContent=t; };
+  document.getElementById('am-ra').onclick=async()=>{ const sobe=salas.filter(x=>(x.andar||0)>=e.andares-1); if(sobe.length){ msg('Remova antes as salas do último andar (✕)'); return; } const r=await sb.from('campus_estruturas').update({andares:e.andares-1}).eq('id',e.id).select().single(); if(r.error){ msg('Não deu: '+r.error.message); return; } Object.assign(e,r.data); construirAlas(); closeSheet(); toast('Andar removido'); };
+  document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{ const r=await sb.from('campus_estruturas').delete().eq('id',b.dataset.rs); if(r.error){ msg('Não deu: '+r.error.message); return; } ESTR=ESTR.filter(x=>x.id!==b.dataset.rs); construirAlas(); alaMenu(e); toast('Sala removida'); });
+  const del=document.getElementById('am-del'); let arm=false;
+  del.onclick=async()=>{ if(!arm){ arm=true; del.textContent='Confirmar: apagar ala e salas'; msg('Isso não pode ser desfeito.'); setTimeout(()=>{ arm=false; if(del.isConnected){ del.textContent='🗑 Remover ala'; msg(''); } },5000); return; }
+    const r=await sb.from('campus_estruturas').delete().eq('id',e.id); if(r.error){ msg('Não deu: '+r.error.message); return; } ESTR=ESTR.filter(x=>x.id!==e.id&&x.ala_id!==e.id); construirAlas(); closeSheet(); toast('Ala removida'); };
   document.getElementById('am-an').onclick=async()=>{ const m=document.getElementById('am-m'); m.textContent='Construindo…'; const r=await sb.from('campus_estruturas').update({andares:e.andares+1}).eq('id',e.id).select().single(); if(r.error){ m.textContent='Não deu: '+r.error.message; return; } Object.assign(e,r.data); construirAlas(); closeSheet(); toast('Andar construído'); };
 }
 function construirMenu(preAla,preTipo){
   const alas=alasDoEsc();
   const opAla=alas.map(a=>`<option value="${a.id}"${a.id===preAla?' selected':''}>${esc(a.nome)} (${a.andares} and.)</option>`).join('');
-  openSheet(`<h2>Construir</h2><div class="sub">Nada é apagado. Você escolhe onde fica a ala no mapa.</div><form id="cf2" class="form"><label>O que construir<select id="ct"><option value="ala">Nova ala</option><option value="sala"${alas.length?'':' disabled'}${preTipo==='sala'?' selected':''}>Nova sala numa ala</option><option value="andar"${alas.length?'':' disabled'}>Novo andar numa ala</option></select></label><label id="lal" style="display:none">Ala<select id="cl">${opAla}</select></label><label id="lnm">Nome<input id="cn" maxlength="40" placeholder="Ex.: Salas de aula"></label><label id="lan">Andares da ala<select id="ca"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label id="lsa" style="display:none">Andar da sala<select id="cs"><option value="0">Térreo</option><option value="1">1º andar</option><option value="2">2º andar</option><option value="3">3º andar</option></select></label><label id="lco">Cor<input id="cc2" type="color" value="#3b82f6"></label><div class="row"><button class="btn" type="submit" id="cbtn">Escolher lugar no mapa →</button></div><div class="sub" id="cm" style="margin-top:8px"></div></form>`);
+  openSheet(`<h2>Construir</h2><div class="sub">Você escolhe onde fica a ala no mapa.</div><form id="cf2" class="form"><label>O que construir<select id="ct"><option value="ala">Nova ala</option><option value="sala"${alas.length?'':' disabled'}${preTipo==='sala'?' selected':''}>Nova sala numa ala</option><option value="andar"${alas.length?'':' disabled'}>Novo andar numa ala</option></select></label><label id="lal" style="display:none">Ala<select id="cl">${opAla}</select></label><label id="lnm">Nome<input id="cn" maxlength="40" placeholder="Ex.: Salas de aula"></label><label id="lan">Andares da ala<select id="ca"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label><label id="lsa" style="display:none">Andar da sala<select id="cs"><option value="0">Térreo</option><option value="1">1º andar</option><option value="2">2º andar</option><option value="3">3º andar</option></select></label><label id="lco">Cor<input id="cc2" type="color" value="#3b82f6"></label><div class="row"><button class="btn" type="submit" id="cbtn">Escolher lugar no mapa →</button></div><div class="sub" id="cm" style="margin-top:8px"></div></form>`);
   const ct=document.getElementById('ct'), show=(id,v)=>document.getElementById(id).style.display=v?'':'none';
   const sync=()=>{ const t=ct.value; show('lal',t!=='ala'); show('lnm',t!=='andar'); show('lan',t==='ala'); show('lsa',t==='sala'); show('lco',t!=='andar'); document.getElementById('cbtn').textContent=t==='ala'?'Escolher lugar no mapa →':'Construir'; };
   ct.onchange=sync; sync();
@@ -968,7 +974,7 @@ function loop(){
   playerControl(dt); controls.update();
   soccer(dt); tennis(dt);
   for(const a of agents){ if(a.wander) wander(a); behave(a); stepAgent(a,dt); }
-  heliStep(dt); heli.visible=roof.visible||HELI.phase!=='pousado';
+  heliStep(dt); heli.visible=!MUNDOP&&(roof.visible||HELI.phase!=='pousado');
   movingCars.forEach(c=>{ c.g.position.x+=c.d*c.v*dt; if(c.g.position.x>120) c.g.position.x=-120; if(c.g.position.x<-120) c.g.position.x=120; });
   swings.forEach((s,i)=>s.rotation.x=Math.sin(T*2+i)*.5);
   world.traverse; floors[2].children.forEach(o=>{ if(o.userData.spin){ o.rotation.y+=dt; o.position.y=2.2+Math.sin(T*2)*.15; } });

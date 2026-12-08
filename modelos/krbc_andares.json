@@ -1,67 +1,89 @@
 {
- "altura_total": 45.699999999999996,
- "z_base": 3.4,
- "piso": 2.4,
+ "altura_total": 62.0,
  "andares": [
   {
-   "n": 1,
-   "nome": "Garagem e recepção",
-   "z": 3.4
+   "i": 1,
+   "nome": "Garagem e acesso",
+   "z": 4.0
   },
   {
-   "n": 2,
+   "i": 2,
    "nome": "Recepção e lobby",
-   "z": 5.8
+   "z": 6.7
   },
   {
-   "n": 3,
+   "i": 3,
+   "nome": "Café e jardim",
+   "z": 9.4
+  },
+  {
+   "i": 4,
    "nome": "Escritório aberto",
-   "z": 8.2
+   "z": 12.1
   },
   {
-   "n": 4,
+   "i": 5,
    "nome": "Salas de reunião",
-   "z": 10.6
+   "z": 14.8
   },
   {
-   "n": 5,
+   "i": 6,
    "nome": "Estúdio de criação",
-   "z": 13.0
+   "z": 17.5
   },
   {
-   "n": 6,
-   "nome": "Academia",
-   "z": 15.4
-  },
-  {
-   "n": 7,
+   "i": 7,
    "nome": "Biblioteca",
-   "z": 17.799999999999997
-  },
-  {
-   "n": 8,
-   "nome": "Sala de jogos",
    "z": 20.2
   },
   {
-   "n": 9,
+   "i": 8,
+   "nome": "Academia",
+   "z": 22.9
+  },
+  {
+   "i": 9,
+   "nome": "Sala de jogos",
+   "z": 25.6
+  },
+  {
+   "i": 10,
    "nome": "Lounge e cozinha",
-   "z": 22.599999999999998
+   "z": 28.3
   },
   {
-   "n": 10,
+   "i": 11,
+   "nome": "Jardim suspenso",
+   "z": 31.0
+  },
+  {
+   "i": 12,
+   "nome": "Laboratório de ideias",
+   "z": 33.7
+  },
+  {
+   "i": 13,
    "nome": "Sala do Kaio",
-   "z": 24.999999999999996
+   "z": 36.4
   },
   {
-   "n": 11,
+   "i": 14,
+   "nome": "Sala de estratégia",
+   "z": 39.1
+  },
+  {
+   "i": 15,
    "nome": "Mirante",
-   "z": 27.4
+   "z": 41.8
   },
   {
-   "n": 12,
-   "nome": "Heliponto",
-   "z": 29.799999999999997
+   "i": 16,
+   "nome": "Cobertura",
+   "z": 44.5
   }
- ]
+ ],
+ "plataforma": {
+  "x": 20,
+  "z": 36.4
+ }
 }

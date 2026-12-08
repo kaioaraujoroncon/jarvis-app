@@ -10,3 +10,7 @@ Para trocar o modelo: exporte do Blender em File > Export > glTF 2.0 (.glb), nom
 - `krbc_blender.py` gera a torre: 12 andares com funções, garagem com rampa em espiral, carros, heliponto e domo.
 - Saídas: `krbc.blend`, `krbc.glb`, `krbc_andares.json`. A v1 ficou em `krbc_v1.*`.
 - O `krbc.glb` é copiado para `campus/krbc.glb`.
+
+## KRBC v3 (projeto novo, substitui a torre redonda)
+- Torre elíptica navy com emblema K, plataforma em balanço com heliponto, base de discos com telhado verde, supertrees, cúpulas de vidro com cascata, anfiteatro laranja→azul, lago e muitas árvores.
+- Paleta: laranja/azul/preto da nebulosa + azul marinho + verde. A v2 (redonda) ficou em `krbc_blender_v2.py` e `krbc_v2.glb`.
