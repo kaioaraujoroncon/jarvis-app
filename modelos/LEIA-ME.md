@@ -14,3 +14,8 @@ Para trocar o modelo: exporte do Blender em File > Export > glTF 2.0 (.glb), nom
 ## KRBC v3 (projeto novo, substitui a torre redonda)
 - Torre elíptica navy com emblema K, plataforma em balanço com heliponto, base de discos com telhado verde, supertrees, cúpulas de vidro com cascata, anfiteatro laranja→azul, lago e muitas árvores.
 - Paleta: laranja/azul/preto da nebulosa + azul marinho + verde. A v2 (redonda) ficou em `krbc_blender_v2.py` e `krbc_v2.glb`.
+
+## KRBC v4 · planta do complexo (atual)
+Gerada por `krbc_blender.py` → `krbc.glb` + `krbc_planta.json` (posições, áreas ocupadas, caminhos e lote). O campus lê esses números em `campus/src.js` (KRBC_FOOT, KRBC_VIAS, KRBC_LOTE, KRBC_QUADRA): se mudar a planta, atualize-os juntos.
+Áreas: Torre KRBC (escritório, 18 andares, emblema), Heliponto (plataforma no 14º andar), Casa (discos em balanço sobre o penhasco, piscina), Garagem (torre-vitrine com rampa em espiral), Quadra de tênis (medidas oficiais), Anfiteatro (briefing do dia), Lago com ponte, Jardins (6 supertrees, 2 cúpulas, uma com cascata), Lote de expansão (único lugar onde o Construir aceita novas alas no KRBC).
+Versão anterior: `krbc_blender_v3.py` / `krbc_v3.glb`.

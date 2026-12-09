@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="anel" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff7a1a"/><stop offset=".55" stop-color="#ff9a3c"/><stop offset="1" stop-color="#4da3ff"/>
+    </linearGradient>
+    <linearGradient id="k" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe7ff"/>
+    </linearGradient>
+    <radialGradient id="fundo" cx=".45" cy=".4" r=".7">
+      <stop offset="0" stop-color="#173a8a"/><stop offset="1" stop-color="#0a1f5c"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="232" fill="url(#fundo)"/>
+  <!-- anel aberto (órbita) -->
+  <path d="M 404 108 A 210 210 0 1 0 466 290" fill="none" stroke="url(#anel)" stroke-width="30" stroke-linecap="round"/>
+  <!-- K: haste + braços em lâmina; o braço de cima atravessa o anel -->
+  <path d="M150 118 H210 V394 H150 Z" fill="url(#k)"/>
+  <path d="M210 262 L404 78 L452 78 L452 112 L262 292 Z" fill="url(#k)"/>
+  <path d="M240 268 L286 232 L392 394 L322 394 Z" fill="url(#k)"/>
+  <circle cx="452" cy="95" r="10" fill="#ff7a1a"/>
+</svg>

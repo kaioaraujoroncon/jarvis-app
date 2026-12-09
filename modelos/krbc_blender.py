@@ -1,3 +1,4 @@
+# KRBC v4 (planta do complexo) · base de helpers herdada da v3
 # KRBC v3 · projeto novo do mundo pessoal: torre elíptica navy com plataforma em balanço (heliponto), emblema "K",
 # base de discos brancos com telhado verde, supertrees, cúpulas de vidro, anfiteatro laranja->azul.
 # Paleta: nebulosa (laranja/azul/preto) + azul marinho + muito verde. Rodar: python3 krbc_blender.py (pacote bpy)
@@ -76,109 +77,188 @@ def domo(bm, cx, cy, r, n=20):
     except TypeError: v = bmesh.ops.create_uvsphere(bm, u_segments=n, v_segments=10, diameter=r)['verts']
     bmesh.ops.delete(bm, geom=[x for x in v if x.co.z < -.01], context='VERTS'); bmesh.ops.translate(bm, vec=(cx, cy, 0), verts=[x for x in bm.verts])
 
+
 g = G(); gs = G(smooth=True)
-# ---------- chão ----------
-cil(g('verde'), 0, 0, 33, -.35, .05, 64)
-cil(g('preto'), 0, 0, 18, .05, .25, 64); arco(g('laranja'), 0, 0, 18, 18.5, 0, 2*math.pi-.001, .06, .3, 64)
-arco(g('navy'), 0, 0, 14.5, 15.0, 0, 2*math.pi-.001, .25, .32, 64)
-# lago + ponte
-cil(g('agua'), 15, -23, 7.5, .06, .16, 40); cil(g('agua'), 21, -19, 4.5, .06, .16, 32)
-beam(g('branco'), (8, -17, 1.2), (19, -27, 1.2), 2.0, .35)
-# ---------- torre elíptica ----------
-N = 16; PISO = 2.7; ZB = 4.0; ZT = ZB+N*PISO
-def ab(i): t = i/N; return 12.2*(1-.34*t**1.35), 8.6*(1-.30*t**1.35)
-FUN = ['Garagem e acesso', 'Recepção e lobby', 'Café e jardim', 'Escritório aberto', 'Salas de reunião', 'Estúdio de criação', 'Biblioteca', 'Academia',
-       'Sala de jogos', 'Lounge e cozinha', 'Jardim suspenso', 'Laboratório de ideias', 'Sala do Kaio', 'Sala de estratégia', 'Mirante', 'Cobertura']
-andares = []
-cil(g('preto'), 0, 0, 3.2, ZB, ZT+3, 24)  # núcleo
+# Coordenadas pensadas no campus (three.js): x, z. No Blender: (x, -z).
+def P(x, z): return (x, -z)
+def polar(ang_deg, r):
+    a = math.radians(ang_deg); return (r*math.cos(a), r*math.sin(a))  # (x, z) do three
+def via(a_deg, r0, r1, w=3.2):  # caminho radial
+    x0, z0 = polar(a_deg, r0); x1, z1 = polar(a_deg, r1)
+    beam(g('praca'), (*P(x0, z0), .06), (*P(x1, z1), .06), w, .1)
+M['praca'] = mat('praca', '#e9e4dc', 0, .9); M['quadra'] = mat('quadra', '#2a6df4', 0, .8); M['quadra2'] = mat('quadra2', '#0a1f5c', 0, .85)
+M['linha'] = mat('linha', '#ffffff', 0, .6); M['rede'] = mat('rede', '#111827', 0, .7, alpha=.75); M['flor1'] = mat('flor1', '#f472b6', 0, .8); M['flor2'] = mat('flor2', '#facc15', 0, .8)
+M['palco'] = mat('palco', '#1e293b', 0, .6); M['piscina'] = mat('piscina', '#22c3ee', 0, .05, alpha=.9); M['madeira'] = mat('madeira', '#b08968', 0, .6)
+FOOT = []  # (x, z, raio, nome) para o campus evitar colisões
+
+# ---------- praça central ----------
+cil(g('praca'), 0, 0, 19, 0, .1, 64); arco(g('laranja'), 0, 0, 19, 19.6, 0, 2*math.pi-.001, 0, .16, 64)
+arco(g('navy'), 0, 0, 16.6, 17.0, 0, 2*math.pi-.001, .1, .14, 64)
+
+# ---------- 1. TORRE KRBC (escritório) ----------
+N = 18; PISO = 2.8; ZB = 5.0; ZT = ZB+N*PISO
+def ab(i): t = i/N; return 12.2*(1-.30*t**1.4), 8.8*(1-.26*t**1.4)
+elip(g('branco'), 0, 0, 15.5, 11.5, 0, ZB, 56); elip(g('vidro'), 0, 0, 15.6, 11.6, .4, ZB-.6, 56, True)   # lobby
+elip(g('verde'), 0, 0, 15.0, 11.0, ZB, ZB+.35, 56)
+cil(g('preto'), 0, 0, 3.2, ZB, ZT+3, 24)
 for i in range(N):
     z0 = ZB+i*PISO; a0, b0 = ab(i); a1, b1 = ab(i+1)
     elip(gs('vidro'), 0, 0, a0, b0, z0, z0+PISO, 56, True, a1, b1)
-    elip(g('branco'), 0, 0, a0+.5, b0+.5, z0-.05, z0+.28, 56)              # laje branca (borda)
-    if i % 3 == 1: elip(g('laranja'), 0, 0, a0+.55, b0+.55, z0+.28, z0+.42, 56, True)  # faixa de luz laranja
-    if i % 3 == 2: elip(g('azulluz'), 0, 0, a0+.55, b0+.55, z0+.28, z0+.42, 56, True)
-    if i in (2, 5, 10):  # terraços verdes em balanço
-        elip(g('verde2'), 0, 0, a0+2.2, b0+2.2, z0+.28, z0+.5, 56); elip(g('branco'), 0, 0, a0+2.3, b0+2.3, z0-.1, z0+.28, 56)
-        for k in range(10):
-            a = 2*math.pi*k/10+i; bola(g('verde3'), (a0+1.6)*math.cos(a), (b0+1.6)*math.sin(a), z0+.9, .7, 1, (1, 1, .8))
-    andares.append({'i': i+1, 'nome': FUN[i], 'z': round(z0, 2)})
-# aletas verticais (colunas brancas finas) nos dois lados
-for k in range(20):
-    a = 2*math.pi*k/20; 
-    for (z0, z1, ia, ib) in ((ZB, ZT, 0, N),):
-        a0, b0 = ab(0); a1, b1 = ab(N)
-        beam(g('branco'), ((a0+.25)*math.cos(a), (b0+.25)*math.sin(a), z0), ((a1+.25)*math.cos(a), (b1+.25)*math.sin(a), z1), .16, .16)
-# cobertura e antena
-a1, b1 = ab(N); elip(g('branco'), 0, 0, a1+.9, b1+.9, ZT, ZT+.5, 56); elip(g('navy'), 0, 0, a1*.6, b1*.6, ZT+.5, ZT+1.6, 40, False, a1*.5, b1*.5)
-cil(g('prata'), 0, 0, .35, ZT+1.6, ZT+14, 12, .12); bola(g('azulluz'), 0, 0, ZT+14.3, .8, 1)
-# plataforma em balanço (heliponto / Quinjet) com braço curvo
-ZP = ZB+12*PISO; px = 20
-cil(g('branco'), px, 0, 8.2, ZP, ZP+.6, 56); arco(g('laranja'), px, 0, 7.4, 7.8, 0, 2*math.pi-.001, ZP+.6, ZP+.75, 56)
-cil(g('preto'), px, 0, 5.4, ZP+.6, ZP+.68, 40)
-box(g('laranja'), px, 0, ZP+.72, .6, 4.4, .06); box(g('laranja'), px, 0, ZP+.72, 3.2, .6, .06); box(g('laranja'), px, 0, ZP+.72, 3.2, .6, .06, math.pi/2)
-beam(g('navy'), (ab(12)[0]-.5, 0, ZP-1.5), (px-2, 0, ZP-.2), 3.2, 1.0)
-beam(g('branco'), (ab(5)[0]+1, 0, ZB+4*PISO), (px+2, 0, ZP-.7), 1.4, .9)
-cil(g('preto'), px+2, 0, 1.6, ZP-5, ZP-.5, 20, .9)
-for k in range(16): a = 2*math.pi*k/16; bola(g('azulluz'), px+8.0*math.cos(a), 8.0*math.sin(a), ZP+.9, .28, 1)
-# ---------- emblema K (original) na fachada frontal ----------
-bpy.ops.mesh.primitive_torus_add(major_radius=4.6, minor_radius=.38, location=(0, -(ab(11)[1]+1.2), ZB+10.2*PISO), rotation=(math.pi/2, 0, 0), major_segments=48, minor_segments=12)
-t = bpy.context.active_object; t.data.materials.append(M['laranja']); t.name = 'emblema_anel'
-bpy.ops.mesh.primitive_cylinder_add(radius=4.3, depth=.3, location=(0, -(ab(11)[1]+.9), ZB+10.2*PISO), rotation=(math.pi/2, 0, 0), vertices=48)
-t = bpy.context.active_object; t.data.materials.append(M['navy']); t.name = 'emblema_fundo'
-ey = -(ab(11)[1]+1.25); ez = ZB+10.2*PISO; k_ = g('laranja')
-box(k_, -1.3, ey, ez, .85, .5, 5.6); beam(k_, (-.8, ey, ez-.2), (2.4, ey, ez+2.9), .85, .5); beam(k_, (-.2, ey, ez+.4), (2.5, ey, ez-2.8), .85, .5)
-beam(g('azulluz'), (-3.4, ey, ez-3.1), (3.6, ey, ez-3.1), .28, .3)
-# ---------- base: discos brancos com telhado verde (Stark / Viettel) ----------
-for (cx, cy, a, b, z0, h) in ((4, 14, 15, 8, 0, 3.6), (-7, 12, 11, 6.5, 3.6, 3.2), (11, 12.5, 8, 5.5, 3.6, 3.0)):
-    elip(g('branco'), cx, cy, a, b, z0, z0+h, 56); elip(g('vidro'), cx, cy, a-.15, b-.15, z0+.4, z0+h-.4, 56, True)
-    elip(g('verde'), cx, cy, a-.6, b-.6, z0+h, z0+h+.35, 56)
-    for k in range(7): bola(g('verde3'), cx+(a-2)*math.cos(2*math.pi*k/7+z0), cy+(b-2)*math.sin(2*math.pi*k/7+z0), z0+h+.9, .8, 1)
-# garagem com portas luminosas + carros
-cil(g('navy'), -21, 3, 6.5, 0, 3.4, 40); cil(g('verde'), -21, 3, 6.0, 3.4, 3.8, 40)
-for k in range(8):
-    a = math.radians(-80+k*20); box(g('azulluz'), -21+6.5*math.cos(a), 3+6.5*math.sin(a), 1.1, 1.9, .2, 1.7, a+math.pi/2)
-for k, (c, ang, r) in enumerate([('carro1', 200, 22), ('carro2', 208, 22), ('carro3', 216, 22), ('carro1', 224, 22), ('carro2', 232, 22), ('carro3', 192, 22)]):
-    a = math.radians(ang); cx, cy = r*math.cos(a), r*math.sin(a)
-    box(g(c), cx, cy, .9, 1.9, 4.2, .8, a+math.pi/2); box(g(c), cx, cy, 1.55, 1.6, 2.2, .6, a+math.pi/2)
-# ---------- supertrees ----------
-def supertree(x, y, h, r):
-    cil(g('tronco'), x, y, .8, 0, h*.55, 12, .5); cil(g('verde3'), x, y, 1.0, 0, h*.5, 12, .75)
-    elip(g('verde2'), x, y, r, r, h*.55, h*.8, 28, False, r*1.35, r*1.35)
-    arco(g('azulluz'), x, y, r*1.3, r*1.38, 0, 2*math.pi-.001, h*.8, h*.8+.25, 36); arco(g('laranja'), x, y, r*.9, r*.97, 0, 2*math.pi-.001, h*.55, h*.55+.2, 28)
-    cil(g('verde'), x, y, r*1.3, h*.8, h*.86, 28, r*.9)
-    for k in range(6): a = 2*math.pi*k/6; beam(g('tronco'), (x, y, h*.55), (x+r*1.2*math.cos(a), y+r*1.2*math.sin(a), h*.8), .22, .22)
-for (x, y, h, r) in ((24, 18, 20, 4.2), (14, 27, 16, 3.4), (-6, 28, 22, 4.6), (-26, 17, 17, 3.6), (-30, -8, 15, 3.0), (28, -3, 14, 3.0)): supertree(x, y, h, r)
-beam(g('branco'), (24, 18, 15), (-6, 28, 15), .6, .35)  # passarela elevada
-# ---------- cúpulas de vidro + cascata ----------
-domo(gs('vidroclaro'), 30, 9, 7.5); cil(g('verde'), 30, 9, 7.2, 0, .2, 32)
-for k in range(9): a = 2*math.pi*k/9; bola(g('verde3'), 30+4.5*math.cos(a), 9+4.5*math.sin(a), 1.1, 1.3, 1, (1, 1, .9))
-cil(g('cascata'), 30, 9, 1.0, .2, 7.0, 16); cil(g('agua'), 30, 9, 3.2, .2, .45, 24)
-domo(gs('vidroclaro'), -14, -29, 6.2); cil(g('verde'), -14, -29, 6.0, 0, .2, 32)
-for k in range(7): a = 2*math.pi*k/7; bola(g('verde2'), -14+3.5*math.cos(a), -29+3.5*math.sin(a), 1.0, 1.1, 1)
-# ---------- anfiteatro laranja -> azul ----------
+    elip(g('branco'), 0, 0, a0+.45, b0+.45, z0-.05, z0+.25, 56)
+    if i % 2 == 1: elip(g('azulluz' if i % 4 == 1 else 'laranja'), 0, 0, a0+.5, b0+.5, z0+.25, z0+.36, 56, True)
+    if i in (4, 9):
+        elip(g('verde2'), 0, 0, a0+2.0, b0+2.0, z0+.25, z0+.45, 56); elip(g('branco'), 0, 0, a0+2.1, b0+2.1, z0-.1, z0+.25, 56)
+for k in range(24):
+    a = 2*math.pi*k/24; a0, b0 = ab(0); a1, b1 = ab(N)
+    beam(g('branco'), ((a0+.2)*math.cos(a), (b0+.2)*math.sin(a), ZB), ((a1+.2)*math.cos(a), (b1+.2)*math.sin(a), ZT), .14, .14)
+a1, b1 = ab(N); elip(g('branco'), 0, 0, a1+.9, b1+.9, ZT, ZT+.6, 56)
+elip(g('navy'), 0, 0, a1*.7, b1*.7, ZT+.6, ZT+2.4, 40, False, a1*.45, b1*.45)
+cil(g('prata'), 0, 0, .35, ZT+2.4, ZT+16, 12, .1); bola(g('azulluz'), 0, 0, ZT+16.3, .8, 1)
+FOOT.append((0, 0, 17.5, 'torre'))
+
+# ---------- 2. HELIPONTO (plataforma em balanço da torre) ----------
+hx, hz = polar(-35, 22); ZH = ZB+14*PISO
+cil(g('branco'), *P(hx, hz), 7.6, ZH, ZH+.6, 56); arco(g('laranja'), *P(hx, hz), 6.9, 7.3, 0, 2*math.pi-.001, ZH+.6, ZH+.72, 56)
+cil(g('preto'), *P(hx, hz), 5.0, ZH+.6, ZH+.67, 40)
+bx, by = P(hx, hz); ang = math.atan2(by, bx)
+for d in (-1.4, 1.4):
+    beam(g('branco'), (bx+d*math.cos(ang), by+d*math.sin(ang), ZH+.68), (bx+d*math.cos(ang), by+d*math.sin(ang), ZH+.68), .01, .01)
+box(g('laranja'), bx, by, ZH+.7, .55, 4.0, .06, ang); box(g('laranja'), bx+1.4*math.cos(ang), by+1.4*math.sin(ang), ZH+.7, .55, 3.0, .06, ang+math.pi/2)
+box(g('laranja'), bx-1.4*math.cos(ang), by-1.4*math.sin(ang), ZH+.7, .55, 3.0, .06, ang+math.pi/2)
+tx, ty = ab(14)[0]*.85*math.cos(ang), ab(14)[1]*.85*math.sin(ang)
+beam(g('navy'), (tx, ty, ZH-1.2), (bx-3*math.cos(ang), by-3*math.sin(ang), ZH-.1), 3.0, 1.0)
+t5x, t5y = ab(8)[0]*math.cos(ang), ab(8)[1]*math.sin(ang)
+beam(g('branco'), (t5x, t5y, ZB+8*PISO), (bx+2.5*math.cos(ang), by+2.5*math.sin(ang), ZH-.5), 1.2, .8)
+for k in range(14): a = 2*math.pi*k/14; bola(g('azulluz'), bx+7.4*math.cos(a), by+7.4*math.sin(a), ZH+.85, .25, 1)
+
+# ---------- 3. CASA (estilo discos em balanço, virada pro mar) ----------
+cx, cz = polar(40, 47)
+for (dx, dz, r, z0, h) in ((0, 0, 10, 0, 3.4), (7, 6.5, 8, 2.6, 3.2), (-5, 6, 6, 3.8, 3.0), (3, -4, 5.5, 6.0, 2.6)):
+    x, z = cx+dx, cz+dz; elip(g('branco'), *P(x, z), r, r, z0+h-.45, z0+h, 48); elip(g('branco'), *P(x, z), r-.3, r-.3, z0, z0+.4, 48)
+    elip(g('vidroclaro'), *P(x, z), r-.6, r-.6, z0+.4, z0+h-.45, 48, True)
+    elip(g('verde'), *P(x, z), r-.9, r-.9, z0+h, z0+h+.2, 40)
+for (dx, dz) in ((9, 10), (5, 12), (11, 4)):   # pilares do balanço descendo pela rocha
+    cil(g('branco'), *P(cx+dx, cz+dz), .45, -12, 2.6, 12)
+px_, pz_ = cx-9, cz+2; box(g('madeira'), *P(px_, pz_), .1, 9, 5, .2); box(g('piscina'), *P(px_, pz_), .22, 7.6, 3.6, .1)
+for k in range(4): box(g('branco'), *P(px_-3+2*k, pz_+3.6), .4, 1.0, 2.0, .4)
+FOOT.append((cx, cz, 13, 'casa'))
+
+# ---------- 4. GARAGEM (torre-vitrine com rampa em espiral) ----------
+gx, gz = polar(78, 40); GX, GY = P(gx, gz)
+for nv in range(3):
+    z0 = nv*3.2; elip(g('branco'), GX, GY, 7.5, 7.5, z0, z0+.35, 40); elip(g('vidroclaro'), GX, GY, 7.0, 7.0, z0+.35, z0+3.2, 40, True)
+    for k in range(5):
+        a = 2*math.pi*k/5+nv; x, y = GX+4.2*math.cos(a), GY+4.2*math.sin(a); c = ['carro1', 'carro2', 'carro3'][(k+nv) % 3]
+        box(g(c), x, y, z0+.85, 1.8, 3.8, .7, a); box(g(c), x, y, z0+1.45, 1.5, 2.0, .55, a)
+elip(g('verde'), GX, GY, 7.5, 7.5, 9.6, 10.0, 40); cil(g('navy'), GX, GY, 1.6, 0, 9.6, 16)
+bm = g('branco'); seg = 70; ri, re = 7.9, 10.4; T, B = [], []
+for k in range(seg+1):
+    t = k/seg; a = math.radians(-60+520*t); z = .15+9.4*t
+    T.append((bm.verts.new((GX+ri*math.cos(a), GY+ri*math.sin(a), z)), bm.verts.new((GX+re*math.cos(a), GY+re*math.sin(a), z))))
+    B.append((bm.verts.new((GX+ri*math.cos(a), GY+ri*math.sin(a), z-.3)), bm.verts.new((GX+re*math.cos(a), GY+re*math.sin(a), z-.3))))
+for k in range(seg):
+    (a0, b0), (a1_, b1_) = T[k], T[k+1]; (c0, d0), (c1, d1) = B[k], B[k+1]
+    bm.faces.new((a0, b0, b1_, a1_)); bm.faces.new((c1, d1, d0, c0)); bm.faces.new((a0, a1_, c1, c0)); bm.faces.new((b1_, b0, d0, d1))
+arco(g('azulluz'), GX, GY, 10.4, 10.6, 0, 2*math.pi-.001, 0, .3, 40)
+FOOT.append((gx, gz, 11.5, 'garagem'))
+
+# ---------- 5. QUADRA DE TÊNIS (tangente, padrão oficial 23,77 x 10,97) ----------
+qx, qz = polar(-20, 40); QX, QY = P(qx, qz); qa = math.atan2(QY, QX)+math.pi/2   # comprimento na tangente
+def qbox(m, u, v, z, su, sv, sz):  # u ao longo da quadra, v na largura
+    x = QX+u*math.cos(qa)-v*math.sin(qa); y = QY+u*math.sin(qa)+v*math.cos(qa); box(g(m), x, y, z, su, sv, sz, qa)
+qbox('quadra2', 0, 0, .08, 36, 18, .12); qbox('quadra', 0, 0, .15, 23.77, 10.97, .04)
+L, W, S = 23.77/2, 10.97/2, 8.23/2
+for v in (-W, W, -S, S): qbox('linha', 0, v, .18, 23.77, .08, .02)
+for u in (-L, L): qbox('linha', u, 0, .18, .08, 10.97, .02)
+for u in (-6.4, 6.4): qbox('linha', u, 0, .18, .08, 8.23, .02)
+qbox('linha', 0, 0, .18, 12.8, .08, .02); qbox('rede', 0, 0, .6, .06, 12.8, .9); qbox('linha', 0, 0, 1.07, .08, 12.8, .06)
+for v in (-6.4, 6.4): qbox('prata', 0, v, .6, .15, .15, 1.1)
+for (u, sv) in ((-18, 18), (18, 18)): qbox('verde3', u, 0, 1.1, .2, sv, 2.0)
+for v in (-9, 9): qbox('verde3', 0, v, 1.1, 36, .2, 2.0)
+FOOT.append((qx, qz, 19.5, 'quadra'))
+
+# ---------- 6. ANFITEATRO (briefing do dia) ----------
+ax, az = polar(120, 37); AX, AY = P(ax, az); aa = math.atan2(-AY, -AX)  # degraus olhando para o palco (lado de fora)
 cores = ['laranja', 'laranja2', 'laranja', 'azul', 'azulluz', 'navy']
-ax, ay = -19, -19; ang = math.atan2(ay, ax)
-cil(g('preto'), ax+2, ay+2, 4.4, 0, .3, 32)
-for k in range(6): arco(g(cores[k]), ax, ay, 6+k*1.2, 7.2+k*1.2, ang-1.2, ang+1.2, 0, .5+k*.45, 26)
-elip(g('branco'), ax+3, ay+3, 6, 3.4, 4.6, 5.0, 40); box(g('prata'), ax+0, ay+6, 2.3, .4, .4, 4.6); box(g('prata'), ax+6, ay, 2.3, .4, .4, 4.6)
-# ---------- árvores ----------
-pts = []
-def livre(x, y):
-    for (cx, cy, r) in ((0, 0, 21), (px, 0, 9), (-21, 3, 9), (30, 9, 10), (-14, -29, 8), (-19, -19, 13), (15, -23, 10), (21, -19, 7), (4, 14, 17), (-7, 12, 13), (11, 12.5, 10), (24, 18, 6), (14, 27, 5), (-6, 28, 6), (-26, 17, 5), (-30, -8, 5), (28, -3, 5)):
-        if (x-cx)**2+(y-cy)**2 < r*r: return False
-    return all((x-p[0])**2+(y-p[1])**2 > 9 for p in pts)
-tries = 0
-while len(pts) < 38 and tries < 4000:
-    tries += 1; a = random.random()*6.283; r = 14+random.random()*18; x, y = r*math.cos(a), r*math.sin(a)
-    if r < 32 and livre(x, y): pts.append((x, y))
-for (x, y) in pts:
-    h = 1.6+random.random()*1.6; cil(g('tronco'), x, y, .25, 0, h, 8)
-    bola(g(random.choice(['verde', 'verde2', 'verde3'])), x, y, h+1.0, 1.3+random.random()*.9, 1, (1, 1, 1.1))
-g.fim = g.fim; g.fim(); gs.fim()
-# ---------- exporta ----------
-for o in bpy.data.objects:
-    if o.type == 'MESH': pass
+pal = (AX+4*math.cos(aa+math.pi), AY+4*math.sin(aa+math.pi))
+for k in range(6): arco(g(cores[k]), *pal, 5.5+k*1.25, 6.6+k*1.25, aa-1.05, aa+1.05, 0, .45+k*.42, 26)
+cil(g('palco'), *pal, 4.6, 0, .5, 32)
+bm = g('branco'); n = 20
+for k in range(n):  # concha do palco
+    a0 = aa+math.pi-1.3+2.6*k/n; a1_ = aa+math.pi-1.3+2.6*(k+1)/n
+    for (r0, z0) in ((4.8, 6.0),):
+        v = [bm.verts.new((pal[0]+r0*math.cos(a0), pal[1]+r0*math.sin(a0), z0)), bm.verts.new((pal[0]+r0*math.cos(a1_), pal[1]+r0*math.sin(a1_), z0)),
+             bm.verts.new((pal[0]+.5*math.cos(a1_), pal[1]+.5*math.sin(a1_), z0+.9)), bm.verts.new((pal[0]+.5*math.cos(a0), pal[1]+.5*math.sin(a0), z0+.9))]
+        bm.faces.new(v)
+for d in (-1, 1): cil(g('prata'), pal[0]+3.6*math.cos(aa+math.pi+d*1.1), pal[1]+3.6*math.sin(aa+math.pi+d*1.1), .2, 0, 6.2, 8)
+FOOT.append((ax, az, 13.5, 'anfiteatro'))
+
+# ---------- 7. LAGO com ponte ----------
+lx, lz = polar(158, 41); elip(g('agua'), *P(lx, lz), 9, 6, .03, .14, 40)
+beam(g('madeira'), (*P(lx-9.5, lz+2), .5), (*P(lx+9.5, lz-2), .5), 1.8, .25)
+FOOT.append((lx, lz, 10, 'lago'))
+
+# ---------- 8. JARDINS (supertrees + cúpulas) ----------
+def supertree(x, z, h, r):
+    X, Y = P(x, z)
+    cil(g('tronco'), X, Y, .8, 0, h*.55, 12, .5); cil(g('verde3'), X, Y, 1.0, 0, h*.5, 12, .75)
+    elip(g('verde2'), X, Y, r, r, h*.55, h*.8, 28, False, r*1.35, r*1.35)
+    arco(g('azulluz'), X, Y, r*1.3, r*1.38, 0, 2*math.pi-.001, h*.8, h*.8+.25, 36); arco(g('laranja'), X, Y, r*.9, r*.97, 0, 2*math.pi-.001, h*.55, h*.55+.2, 28)
+    cil(g('verde'), X, Y, r*1.3, h*.8, h*.86, 28, r*.9)
+    for k in range(6): a = 2*math.pi*k/6; beam(g('tronco'), (X, Y, h*.55), (X+r*1.2*math.cos(a), Y+r*1.2*math.sin(a), h*.8), .2, .2)
+    FOOT.append((x, z, r*1.4, 'supertree'))
+ST = [(*polar(190, 28), 22, 4.4), (*polar(212, 47), 18, 3.6), (*polar(236, 27), 20, 4.0), (*polar(262, 46), 16, 3.2), (*polar(180, 49), 14, 3.0)]
+for s in ST: supertree(*s)
+beam(g('branco'), (*P(ST[0][0], ST[0][1]), 16), (*P(ST[2][0], ST[2][1]), 16), .7, .35)
+beam(g('branco'), (*P(ST[2][0], ST[2][1]), 15), (*P(ST[3][0], ST[3][1]), 12.5), .7, .35)
+def cupula(x, z, r, cascata=False):
+    X, Y = P(x, z); domo(gs('vidroclaro'), X, Y, r); cil(g('verde'), X, Y, r-.2, 0, .2, 32)
+    for k in range(8): a = 2*math.pi*k/8; bola(g('verde3' if k % 2 else 'flor1'), X+r*.6*math.cos(a), Y+r*.6*math.sin(a), 1.0, r*.16, 1, (1, 1, .9))
+    if cascata: cil(g('cascata'), X, Y, .9, .2, r*.92, 16); cil(g('agua'), X, Y, 2.8, .2, .45, 24)
+    FOOT.append((x, z, r+1, 'cupula'))
+cupula(*polar(205, 37), 7.5, True); cupula(*polar(250, 39), 6.5)
+
+# ---------- LOTE DE EXPANSÃO (onde o Construir coloca novas alas) ----------
+LX, LZ = 12.0, -38.0
+cil(g('praca'), *P(LX, LZ), 14.5, 0, .05, 48)
+for k in range(24):
+    if k % 2 == 0: arco(g('laranja'), *P(LX, LZ), 14.2, 14.7, 2*math.pi*k/24, 2*math.pi*(k+1)/24, .05, .14, 4)
+for (dx, dz) in ((-10, -7), (10, -7), (-10, 7), (10, 7)): cil(g('azulluz'), *P(LX+dx, LZ+dz), .35, 0, 1.2, 8)
+FOOT_LOTE = (LX, LZ, 14.5)
+# ---------- caminhos ----------
+for a, r1 in ((40, 36), (78, 31), (-20, 31), (120, 27), (158, 32), (205, 29), (250, 32), (-72, 25)): via(a, 19, r1)
+arco(g('praca'), 0, 0, 30.5, 33, math.radians(160), math.radians(290), 0, .08, 40)   # alameda dos jardins
+
+# ---------- canteiros e árvores ----------
+def livre(x, z, folga=2.0):
+    if x*x+z*z < 20.5**2 or x*x+z*z > 55**2: return False
+    if (x-FOOT_LOTE[0])**2+(z-FOOT_LOTE[1])**2 < (FOOT_LOTE[2]+1.5)**2: return False
+    for (fx, fz, r, _) in FOOT:
+        if (x-fx)**2+(z-fz)**2 < (r+folga)**2: return False
+    for a in (40, 78, -20, 120, 158, 205, 250, -72):
+        ux, uz = math.cos(math.radians(a)), math.sin(math.radians(a)); t = x*ux+z*uz
+        if 19 < t < 50 and abs(-x*uz+z*ux) < 2.6: return False
+    return True
+pts = []; tries = 0
+while len(pts) < 60 and tries < 8000:
+    tries += 1; a = random.random()*6.283; r = 21+random.random()*33; x, z = r*math.cos(a), r*math.sin(a)
+    if livre(x, z) and all((x-p[0])**2+(z-p[1])**2 > 8 for p in pts): pts.append((x, z))
+for i, (x, z) in enumerate(pts):
+    X, Y = P(x, z)
+    if i % 5 == 0:
+        cil(g(['flor1', 'flor2', 'laranja2'][i % 3]), X, Y, 1.6, 0, .35, 12)
+    else:
+        h = 1.6+random.random()*1.6; cil(g('tronco'), X, Y, .25, 0, h, 8)
+        bola(g(random.choice(['verde', 'verde2', 'verde3'])), X, Y, h+1.0, 1.2+random.random()*.9, 1, (1, 1, 1.1))
+
+g.fim(); gs.fim()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'krbc.blend'))
 bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'krbc.glb'), export_format='GLB', export_apply=True)
-json.dump({'altura_total': round(ZT+14.8, 1), 'andares': andares, 'plataforma': {'x': px, 'z': round(ZP, 2)}}, open(os.path.join(OUT, 'krbc_andares.json'), 'w'), ensure_ascii=False, indent=1)
-print('ok', os.path.getsize(os.path.join(OUT, 'krbc.glb'))//1024, 'KB')
+info = {'altura_torre': round(ZT+16.8, 1), 'andares': N, 'piso': PISO, 'zb': ZB,
+        'heliponto': {'x': round(hx, 2), 'z': round(hz, 2), 'y': round(ZH, 2)},
+        'zonas': {'casa': [round(cx, 1), round(cz, 1)], 'garagem': [round(gx, 1), round(gz, 1)], 'quadra': [round(qx, 1), round(qz, 1)],
+                  'anfiteatro': [round(ax, 1), round(az, 1)], 'lago': [round(lx, 1), round(lz, 1)]},
+        'lote': [12.0, -38.0, 14.5], 'quadra_ret': [round(qx, 2), round(qz, 2), -20, 18, 9], 'vias': [[40, 33], [78, 28], [-20, 29], [120, 25], [158, 30], [205, 28], [250, 30], [-72, 25]],
+        'foot': [[round(a, 1), round(b, 1), round(c, 1), d] for (a, b, c, d) in FOOT]}
+json.dump(info, open(os.path.join(OUT, 'krbc_planta.json'), 'w'), ensure_ascii=False, indent=1)
+print('ok', os.path.getsize(os.path.join(OUT, 'krbc.glb'))//1024, 'KB', len(pts), 'arvores')
