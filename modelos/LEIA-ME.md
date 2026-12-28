@@ -27,3 +27,6 @@ Versão anterior: `krbc_blender_v3.py` / `krbc_v3.glb`.
 - Pegada mantida (raio ≈17 m) para o campus continuar encaixando; a planta (`krbc_planta.json`) não mudou.
 - A versão anterior foi salva em `krbc_v4.glb`. O `krbc.blend` da v4 continua no repo, mas esta versão não tem um `.blend` correspondente.
 - Rodada 2 (bpy): o gerador agora usa as coordenadas do campus (x, z); no Blender cada ponto vira (x, -z). Quadra de tênis em (37.6, -13.7), garagem em (8.3, 39.1), heliponto em (18, -12.6), como na planta.
+
+## KRBC v6 (atual)
+O campus não usa mais `krbc.glb`: o complexo é gerado em código em `campus/krbc/`. Os arquivos daqui ficam como histórico.

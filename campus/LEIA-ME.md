@@ -9,3 +9,12 @@ Endereço: https://kaioaraujoroncon.github.io/jarvis-app/campus/
 - Com login (código por e-mail) lê escritórios, bots, tarefas e XP do Supabase e usa as funções
   `campus_confirmar_item` e `campus_criar_agente`.
 - O service worker do app principal ignora esta pasta de propósito.
+
+## KRBC (mundo Pessoal) · `campus/krbc/`
+Complexo inspirado no Tencent Helix, gerado em código (three.js), sem arquivo de modelo para baixar.
+- `planta.js`: fonte única das posições (salas, quadra, lago, ruas), colisão, caminhos a pé e rótulos. Para mover um prédio, mude só aqui.
+- `kit.js`: ferramentas de geometria (juntam tudo em poucas chamadas de desenho). `materiais.js`: vidro, pedra, grama, água e o céu refletido.
+- `predio.js`: exterior. `salas.js`: interior das seis salas, montado só ao entrar.
+- `mundo.js`: entrar e sair das salas, lugar de cada agente, tênis com o Federer, luz e câmera.
+- Botão principal de cada sala: `window.KRBC_ABRIR.<sala> = () => ...` (`kaio`, `jarvis`, `metas`, `relogios`, `estoque`, `garagem`). Sem registro, o botão não aparece.
+- Metas nas colunas da sala: `window.dispatchEvent(new CustomEvent('krbc:metas',{detail:[{nome,progresso,prazo}]}))`, com `progresso` de 0 a 1.

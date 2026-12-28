@@ -82,6 +82,17 @@ body.building #joy,body.building #joyT{display:none!important}
 .form label{display:grid;gap:4px;font-size:12px;color:var(--mut);margin-bottom:10px}
 .form input,.form select{font:16px "Plus Jakarta Sans",sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0d1117;color:#fff;min-height:44px}
 .tag.pes{border-color:#fff}.tag.pes i{background:#fff}
+#krbcChips{display:flex;gap:4px;padding:4px;border-radius:999px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#krbcChips::-webkit-scrollbar{display:none}
+#krbcChips button{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:700 12.5px "Plus Jakarta Sans",sans-serif;cursor:pointer;white-space:nowrap}
+#krbcChips button.on{background:var(--cy);color:#fff}
+#krbcBar{left:50%;transform:translateX(-50%);top:calc(172px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px;border-radius:999px;white-space:nowrap;max-width:94vw;font-size:13px}
+#krbcBar b{overflow:hidden;text-overflow:ellipsis}
+#krbcBar button{border:0;border-radius:999px;min-height:38px;padding:0 14px;font:800 13px "Plus Jakarta Sans",sans-serif;background:#f2d84b;color:#1f2937;cursor:pointer}
+#krbcBar button.ghost{background:rgba(255,255,255,.14);color:#fff}
+.room.ksala{pointer-events:auto;cursor:pointer;background:rgba(13,43,110,.88);padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35)}
+body.krbc #mode{top:calc(226px + env(safe-area-inset-top))}
+@media (min-width:700px){#krbcChips{grid-column:1/-1;justify-self:start;max-width:100%}#krbcBar{top:118px}body.krbc #mode{top:172px}}
 #hint{bottom:calc(250px + env(safe-area-inset-bottom))}
 #mode{left:50%;transform:translateX(-50%);top:calc(178px + env(safe-area-inset-top));padding:6px 8px 6px 14px;border-radius:999px;font-size:12px;font-weight:600;display:flex;gap:8px;align-items:center;white-space:nowrap;max-width:94vw}
 #mode button{border:0;border-radius:999px;padding:6px 12px;font:700 12px "Plus Jakarta Sans",sans-serif;background:var(--cy);color:#fff;min-height:32px;cursor:pointer}
@@ -99,7 +110,7 @@ body.building #joy,body.building #joyT{display:none!important}
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
-<div id="load">Montando o campus… <small style="opacity:.6">v27</small></div>
+<div id="load">Montando o campus… <small style="opacity:.6">v28</small></div>
 
 <div id="top" class="hud">
   <div id="toprow"><a id="sair" class="glass" href="../novo/" hidden aria-label="Sair do campus">‹ Sair</a><div id="offices" class="glass"><button data-o="escola" class="on"><img src="logo.png" alt="" style="height:18px;vertical-align:-4px;margin-right:6px">Escola Prosperi</button><button data-o="pessoal">Pessoal</button></div></div>
