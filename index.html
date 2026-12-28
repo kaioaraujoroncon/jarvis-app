@@ -614,6 +614,7 @@ details.sb-sec>summary::-webkit-details-marker{display:none}.sb-bd{padding:0 12p
   </details>
 </div>
 <div class="view" id="v-bots" hidden><div class="seg" id="botsSeg" role="tablist"><button type="button" class="on" data-m="esc">Escritório</button><button type="button" data-m="jogo">Voo do dia</button></div><div class="bots" id="botsGrid"></div><div id="sbEscr"></div><div class="jogo-caixa" id="jogoCaixa" hidden></div><div id="sbResumo"></div><div id="sbPainel"></div></div>
+<div class="view" id="v-metas" hidden></div>
   <p class="rodape mut" id="rodape"></p>
 </main>
 </div><!-- /rolagem: só este contêiner rola; a janela fica sempre no 0 (Mark VI 6.1.1) -->
@@ -630,6 +631,7 @@ details.sb-sec>summary::-webkit-details-marker{display:none}.sb-bd{padding:0 12p
   <button type="button" data-v="prazos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Prazos</button>
   <button type="button" data-v="placar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-5"/></svg>Placar</button>
   <button type="button" data-v="bots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5"/><circle cx="12" cy="3.8" r="1"/><circle cx="9.5" cy="13" r="1.1"/><circle cx="14.5" cy="13" r="1.1"/></svg>Bots</button>
+  <button type="button" data-v="metas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>Metas</button>
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -3163,9 +3165,10 @@ details.sb-sec>summary::-webkit-details-marker{display:none}.sb-bd{padding:0 12p
   function ir(v) {
     vista = v;
     Array.prototype.forEach.call($('nav').children, function (b) { b.className = b.dataset.v === v ? 'on' : ''; });
-    ['hoje', 'prazos', 'placar', 'bots'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
+    ['hoje', 'prazos', 'placar', 'bots', 'metas'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     var rl = $('rolagem'); if (rl) rl.scrollTop = 0; window.scrollTo(0, 0); desenhar();
     if (v === 'bots') rodar(); else parar();
+    if (v === 'metas' && window.JarvisMetas) JarvisMetas.abrir();
   }
   $('nav').addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) ir(b.dataset.v); });
 
@@ -4369,6 +4372,7 @@ if (typeof module !== 'undefined') module.exports = VozParser;
   } };
 })();
 </script>
+<script src="metas.js"></script>
 
 </body>
 </html>
