@@ -696,7 +696,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ document.qu
   if(t==='bots'){ openSheet(`<h2>Equipe</h2><div class="sub">${esc(OFFICES[office].nome)}</div>`+botAgents.map(a=>`<div class="bot" data-id="${a.id}"><div class="av" style="background:${a.cor}33">${esc(a.emo)}</div><div class="n" style="flex:1"><b>${esc(a.nome)}</b><small style="display:block;color:var(--mut)">${esc(a.papel)}</small></div><span class="d" style="width:10px;height:10px;border-radius:50%;background:${STC[a.st]}"></span></div>`).join(''));
     sc.querySelectorAll('.bot').forEach(el=>el.onclick=()=>openBot(botAgents.find(a=>a.id===el.dataset.id))); if(OFFICES[office]?.kind==='pessoal') sc.insertAdjacentHTML('beforeend',botoesRelogios()); if(LIVE){ sc.insertAdjacentHTML('beforeend',`<div class="row"><button class="btn" id="addA">Adicionar à equipe</button></div>`); document.getElementById('addA').onclick=formAgente; } else addPessoaUI(); }
 });
-iniciarRelogios({openSheet, esc, toast});
+iniciarRelogios({openSheet, esc, toast, getSb:()=>sb});
 document.querySelectorAll('#floors button').forEach(b=>b.onclick=()=>setView(+b.dataset.f));
 document.querySelectorAll('#offices button[data-o]').forEach(b=>b.onclick=()=>{ if(b.dataset.o===office) return; office=b.dataset.o; document.querySelectorAll('#offices button').forEach(x=>x.classList.toggle('on',x===b)); closeSheet(); buildOffice(); });
 
