@@ -99,7 +99,7 @@ def caminho_torre(ang, h, tw, n=90):
     pts = []
     for i in range(n+1):
         s = i/n
-        rho = 3.4 + 5.6*(s**1.1)                    # base junta no centro, abre até o topo
+        rho = 3.4 + 5.0*((1-s)**3)                    # base junta no centro, abre até o topo
         th = math.radians(ang) + tw*s                # giro em espiral
         x, z = rho*math.cos(th), rho*math.sin(th)
         bx, by = P(x, z)
@@ -112,7 +112,7 @@ prof_torre = poly_profile('perfil_torre', [
     for k, a in enumerate([2*math.pi*i/16 for i in range(16)])])
 
 for idx, (ang, h, mk) in enumerate(TORRES):
-    tw = 1.4 if idx % 2 == 0 else -1.1
+    tw = 0.25 if idx % 2 == 0 else -0.2
     path = caminho_torre(ang, h, tw)
     sweep(f'torre{idx}', path, prof_torre, MAT[mk])
     tx, ty, _ = path[-1]
@@ -120,15 +120,33 @@ for idx, (ang, h, mk) in enumerate(TORRES):
     mx, my, _ = path[len(path)//2]
     box(f'faixa{idx}', (6.0, 5.0, .35), (mx, my, h*.5), MAT['branco'], rot=(0, 0, math.radians(ang)+tw*.5))
 
-# ---------- 2. Cinco asas em gota (r≈13.5) com teto branco inteiro e claraboia ----------
-ASAS = [(0, 15.5, 11.0), (72, 15.8, 12.5), (144, 15.0, 9.5), (216, 15.6, 11.5), (288, 15.2, 10.0)]
-for idx, (ang, r, h) in enumerate(ASAS):
-    bx, by = P(r*math.cos(math.radians(ang)), r*math.sin(math.radians(ang)))
-    dome(f'asa{idx}', 6.2, 4.4, h, (bx, by, 0), MAT['vidro2'])
-    dome(f'asaTeto{idx}', 6.9, 5.1, 1.0, (bx, by, h-0.2), MAT['branco'])
-    dome(f'claraboia{idx}', 2.6, 1.6, 0.15, (bx+.5, by, h+0.6), MAT['teal'])
-    for k, zd in enumerate([2.5, 5.5]):
-        dome(f'degrau{idx}_{k}', 5.2-.3*k, 3.7-.3*k, .2, (bx, by, zd), MAT['branco'])
+# ---------- 2. Cinco prédios em gota: contorno próprio extrudado do chão ao teto ----------
+def gota(nome, xc, zc, R, z0, h, mats, dist=0.6):
+    """Prédio de contorno em gota, com paredes do chão (z0) até z0+h e teto branco."""
+    cx, cy = P(xc, zc)
+    me = bpy.data.meshes.new(nome+'_m'); ob = link(bpy.data.objects.new(nome, me))
+    bm = bmesh.new()
+    vs = []
+    for i in range(40):
+        t = 2*math.pi*i/40
+        x = R*math.cos(t); y = R*dist*math.sin(t)*(1+0.35*math.cos(t))
+        vs.append(bm.verts.new((cx+x, cy+y, z0)))
+    f = bm.faces.new(vs)
+    res = bmesh.ops.extrude_face_region(bm, geom=[f])
+    topv = [g for g in res['geom'] if isinstance(g, bmesh.types.BMVert)]
+    bmesh.ops.translate(bm, vec=(0, 0, h), verts=topv)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    for face in bm.faces:
+        face.material_index = 1 if all(abs(v.co.z-(z0+h)) < 1e-6 for v in face.verts) else 0
+    bm.to_mesh(me); bm.free()
+    for m in mats: me.materials.append(m)
+    ob.data.update()
+    return ob
+
+ASAS = [(15.5, 0.0, 11.0), (4.8, 14.8, 12.5), (-7.5, 13.0, 9.5), (-7.8, -13.5, 11.5), (5.4, -13.4, 10.0)]
+for idx, (xc, zc, h) in enumerate(ASAS):
+    gota(f'predio{idx}', xc, zc, 5.4, 0, h, [MAT['vidro2'], MAT['branco']])
+    gota(f'claraboia{idx}', xc+.5, zc, 2.4, h, .15, [MAT['teal'], MAT['teal']], dist=.6)
 
 # ---------- 3. Praça: podium em degraus, caminhos curvos e espelho d'água ----------
 cylinder('podio1', 16.5, .9, (0, 0, .45), MAT['verde'], 64)
@@ -168,11 +186,13 @@ for dx in (-11.9, 11.9):
         lx, ly = rel(dx, dy)
         cylinder('poste', .08, 3.0, (lx, ly, 1.5), MAT['navy'], 8)
 
-# ---------- 6. Garagem (carros) no lugar da planta (8.3, 39.1) ----------
+# ---------- 6. Garagem larga com vagas para vários carros, no lugar da planta (8.3, 39.1) ----------
 gx, gy = P(8.3, 39.1)
-box('garagem', (12.0, 8.0, 4.2), (gx, gy, 2.1), MAT['vidro2'])
-box('garagem_teto', (12.6, 8.6, .3), (gx, gy, 4.3), MAT['branco'])
-box('garagem_portao', (4.0, .2, 3.4), (gx, gy-4.05, 1.7), MAT['navy'])
+box('garagem', (16.0, 8.0, 4.2), (gx, gy, 2.1), MAT['vidro2'])
+box('garagem_teto', (16.6, 8.6, .3), (gx, gy, 4.3), MAT['branco'])
+box('garagem_portao', (9.0, .2, 3.4), (gx, gy-4.05, 1.7), MAT['navy'])
+for k, m in enumerate(['branco', 'teal', 'cinza']):
+    box(f'carro{k}', (2.4, 1.2, 1.4), (gx-4.0+k*4.0, gy-7.2, .7), MAT[m])
 
 # ---------- 7. Sala de estoque e relógios, ao sul da torre ----------
 sx, sy = P(-4.0, -14.5)
