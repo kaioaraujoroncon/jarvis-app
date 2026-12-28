@@ -77,6 +77,8 @@ export function criarMeuDia(sb, opts = {}) {
   const bot = (id) => D.bots.find((b) => b.id === id);
   const nomeSetor = (id) => id ? (bot(id)?.nome || 'Setor') : 'Você';
   const emoSetor = (id) => id ? (bot(id)?.emoji || '🤖') : '🙋';
+  // calendário padrão de uma anotação: o da tarefa, ou o do mundo aberto (opts.calPadrao)
+  const calDe = (t) => t.calendario || opts.calPadrao?.() || 'prosperi';
   const tarefaDe = (origem, oid) => D.tarefas.find((t) => t.origem === origem && t.origem_id === oid);
   function toast(t) { const el = document.createElement('div'); el.className = 'md-toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 1700); }
 
@@ -99,7 +101,8 @@ export function criarMeuDia(sb, opts = {}) {
     for (const r of [ev, it, ta, tf, bs]) if (r.error) throw r.error;
     const mc = await sb.from('pendencia_marcas').select('item_id'); const marcados = new Set((mc.data || []).map((m) => m.item_id));
     D.userId = u.data?.user?.id || null;
-    D.ev = ev.data; D.itens = it.data.filter((x) => !marcados.has(x.id)); D.tarefas = ta.data; D.feitas = tf.data; D.bots = bs.data; D.esc = es.data || [];
+    const cabe = opts.filtroCal || (() => true);
+    D.ev = ev.data.filter(cabe); D.itens = it.data.filter((x) => !marcados.has(x.id)); D.tarefas = ta.data; D.feitas = tf.data; D.bots = bs.data; D.esc = es.data || [];
     D.reg = {};
     if (D.ev.length) { const r = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', D.ev.map((e) => e.id)); (r.data || []).forEach((x) => { D.reg[x.evento_id] = x; }); }
     D.atr = [];
@@ -108,9 +111,9 @@ export function criarMeuDia(sb, opts = {}) {
       const pa = await sb.from('agenda_eventos').select('id,calendario,titulo,descricao,inicio,fim,dia_inteiro,recorrente,local').gte('inicio', de.toISOString()).lt('inicio', hojeIni.toISOString()).eq('recorrente', false).order('inicio', { ascending: false });
       const lista = pa.data || [];
       if (lista.length) {
-        const rg = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', lista.map((e) => e.id));
+        const rg = await sb.from('agenda_registros').select('evento_id,feito,relato,nao_aconteceu').in('evento_id', lista.map((e) => e.id));
         const mapa = {}; (rg.data || []).forEach((x) => { mapa[x.evento_id] = x; D.reg[x.evento_id] = x; });
-        D.atr = lista.filter((e) => !mapa[e.id]?.feito);
+        D.atr = lista.filter((e) => cabe(e) && !mapa[e.id]?.feito && !mapa[e.id]?.nao_aconteceu);
       }
     } catch (e) { D.atr = []; }
     opts.onChange?.(contagem());
@@ -136,7 +139,7 @@ export function criarMeuDia(sb, opts = {}) {
     const hh = e.dia_inteiro ? 'dia todo' : hhmm(e.inicio);
     return `<div class="md-row" style="flex-wrap:wrap"><button class="md-ck" data-md="ckev" data-id="${esc(e.id)}" aria-pressed="false" aria-label="Aconteceu: ${esc(limpa(e.titulo))}">${CK}</button>
       <button class="md-op" data-md="abrir" data-k="ev" data-id="${esc(e.id)}"><div class="md-t">${esc(limpa(e.titulo))}</div><div class="md-m">${esc(dia)} · ${esc(hh)} · ${/prosperi/i.test(e.calendario) ? 'Agenda da escola' : 'Sua agenda'}</div></button>
-      <div style="display:flex;gap:6px;width:100%;padding:0 0 8px 44px"><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="0">Passar p/ hoje</button><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="1">Amanhã</button></div></div>`;
+      <div style="display:flex;gap:6px;width:100%;padding:0 0 8px 44px"><button class="md-chip" data-md="naoaconteceu" data-id="${esc(e.id)}">Não aconteceu</button><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="0">Passar p/ hoje</button><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="1">Amanhã</button></div></div>`;
   }
   function linhaEv(e) {
     const r = D.reg[e.id] || {}, t = tarefaDe('agenda', e.id);
@@ -215,7 +218,7 @@ export function criarMeuDia(sb, opts = {}) {
       <div style="display:flex;gap:8px;margin-top:14px">${feito
         ? `<button class="md-btn gh" style="flex:1" data-md="desfazer" data-k="${k}" data-id="${esc(id)}">${k === 'tf' ? 'Reabrir' : 'Desmarcar'}</button>`
         : `<button class="md-btn ok" style="flex:1" data-md="feito" data-k="${k}" data-id="${esc(id)}">${CK.replace('<svg', '<svg width="18" height="18" style="vertical-align:-3px;margin-right:6px"')}${k === 'ev' ? 'Aconteceu / feito' : 'Resolvido'}</button>`}</div>
-${k === 'tf' && t && !feito ? `<form data-md="agendar" data-id="${esc(id)}" style="margin-top:12px"><div class="md-m" style="margin-bottom:6px">${t.evento_id && t.prazo ? '📅 Na agenda: ' + t.prazo.slice(8, 10) + '/' + t.prazo.slice(5, 7) + (t.hora ? ' às ' + t.hora : '') + ' · suas notas vão para a descrição do evento' : 'Marcar dia e hora para fazer'}</div><div style="display:flex;gap:6px"><input class="md-in" type="date" name="dia" value="${esc(t.prazo || D.dia)}" aria-label="Dia" style="flex:1.3;padding:8px 10px"><input class="md-in" type="time" name="hora" value="${esc(t.hora || '')}" aria-label="Hora" style="flex:1;padding:8px 10px"></div><div style="display:flex;gap:6px;margin-top:6px"><select class="md-in" name="cal" aria-label="Agenda" style="flex:1;padding:8px 10px"${t.evento_id ? ' disabled' : ''}><option value="prosperi"${t.calendario === 'pessoal' ? '' : ' selected'}>Prosperi</option><option value="pessoal"${t.calendario === 'pessoal' ? ' selected' : ''}>Pessoal</option></select><select class="md-in" name="dur" aria-label="Duração" style="flex:1;padding:8px 10px"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1 h</option><option value="90">1h30</option></select><button class="md-btn ac" type="submit" style="flex:1">${t.evento_id ? 'Alterar' : 'Agendar'}</button></div></form>` : ''}
+${k === 'tf' && t && !feito ? `<form data-md="agendar" data-id="${esc(id)}" style="margin-top:12px"><div class="md-m" style="margin-bottom:6px">${t.evento_id && t.prazo ? '📅 Na agenda: ' + t.prazo.slice(8, 10) + '/' + t.prazo.slice(5, 7) + (t.hora ? ' às ' + t.hora : '') + ' · suas notas vão para a descrição do evento' : 'Marcar dia e hora para fazer'}</div><div style="display:flex;gap:6px"><input class="md-in" type="date" name="dia" value="${esc(t.prazo || D.dia)}" aria-label="Dia" style="flex:1.3;padding:8px 10px"><input class="md-in" type="time" name="hora" value="${esc(t.hora || '')}" aria-label="Hora" style="flex:1;padding:8px 10px"></div><div style="display:flex;gap:6px;margin-top:6px"><select class="md-in" name="cal" aria-label="Agenda" style="flex:1;padding:8px 10px"${t.evento_id ? ' disabled' : ''}><option value="prosperi"${calDe(t) === 'pessoal' ? '' : ' selected'}>Prosperi</option><option value="pessoal"${calDe(t) === 'pessoal' ? ' selected' : ''}>Pessoal</option></select><select class="md-in" name="dur" aria-label="Duração" style="flex:1;padding:8px 10px"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1 h</option><option value="90">1h30</option></select><button class="md-btn ac" type="submit" style="flex:1">${t.evento_id ? 'Alterar' : 'Agendar'}</button></div></form>` : ''}
       <div class="md-tabs" role="tablist"><button role="tab" aria-selected="${D.aba === 'aconteceu'}" class="${D.aba === 'aconteceu' ? 'on' : ''}" data-md="aba" data-a="aconteceu">${tituloAba1}</button><button role="tab" aria-selected="${D.aba === 'direcionar'}" class="${D.aba === 'direcionar' ? 'on' : ''}" data-md="aba" data-a="direcionar">Direcionar</button></div>
       ${D.aba === 'aconteceu'
         ? `<form data-md="salvarnota" data-k="${k}" data-id="${esc(id)}"><label class="md-m" style="display:block;margin-bottom:6px" for="md-nota">${k === 'ev' ? 'Como foi, o que ficou decidido' : k === 'it' ? 'Sua resposta (vai para o Notion)' : 'Nota para o caminho desta tarefa'}</label><textarea class="md-ta" id="md-nota" name="n" maxlength="4000">${esc(relato)}</textarea><button class="md-btn" style="width:100%;margin-top:8px" type="submit">Salvar</button></form>`
@@ -247,6 +250,7 @@ ${k === 'tf' && t && !feito ? `<form data-md="agendar" data-id="${esc(id)}" styl
       else if (a === 'setor') ir({ v: 'setor', id: id || null });
       else if (a === 'aba') { D.aba = b.dataset.a; render(); }
       else if (a === 'criarev') { const sg = D.sug?.[id]; if (sg?.quando) { b.disabled = true; await rpc('evento_criar', { p_titulo: sg.titulo, p_dia: sg.quando, p_hora: sg.hora || null, p_duracao_min: 60, p_calendario: b.dataset.cal, p_descricao: sg.resumo || null }); delete D.sug[id]; toast('Evento enviado ao Google · aparece em instantes'); setTimeout(() => recarregar().catch(() => {}), 9000); render(); } }
+      else if (a === 'naoaconteceu') { b.disabled = true; await rpc('agenda_nao_aconteceu', { p_evento: id }); toast('Marcado como não aconteceu'); await carregar(); render(); }
       else if (a === 'mover') { const n = +b.dataset.n; const dia = n === 0 ? hojeISO() : addDias(hojeISO(), n); b.disabled = true; await rpc('evento_mover', { p_evento: id, p_dia: dia, p_hora: null }); toast(n === 0 ? 'Passou para hoje' : 'Passou para amanhã'); await carregar(); render(); }
       else if (a === 'organizar') { D.plano = { carregando: true }; render(); const x = await sb.functions.invoke('organizar-dia', { body: {} }); D.plano = (x.error || !x.data || x.data.erro) ? { falhou: true } : x.data; render(); }
       else if (a === 'cancelarplano') { D.plano = null; render(); }
