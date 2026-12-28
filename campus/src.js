@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createClient } from '@supabase/supabase-js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { criarMeuDia } from '../shared/meudia.js';
+import { iniciarRelogios, botoesRelogios } from './relogios.js';
 {
 /* ================= DADOS DE EXEMPLO (no app real vêm do Supabase) ================= */
 const OFFICES = {
@@ -693,8 +694,9 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{ document.qu
   if(t==='tarefas'){ openSheet(`<h2>Tarefas</h2><div class="sub">${esc(OFFICES[office].nome)} · toque em Confirmar quando estiver feito</div>`+OFFICES[office].bots.map(b=>taskRows(b).replace(/<div class="n">/g,`<div class="n"><small>${esc(b.emo+' '+b.nome)}</small>`)).join('')+(LIVE?'':'<div class="note">Dados de exemplo.</div>')); }
   if(t==='missoes'){ openSheet(`<h2>Missões do dia</h2><div class="sub">Recompensa só com trabalho confirmado</div>`+MISSOES().map(m=>`<div class="task"><div class="n">${esc(m[0])}<small>${m[1]}/${m[2]} · +${m[3]} XP</small><div class="prog"><i style="width:${Math.round(m[1]/m[2]*100)}%"></i></div></div></div>`).join('')); }
   if(t==='bots'){ openSheet(`<h2>Equipe</h2><div class="sub">${esc(OFFICES[office].nome)}</div>`+botAgents.map(a=>`<div class="bot" data-id="${a.id}"><div class="av" style="background:${a.cor}33">${esc(a.emo)}</div><div class="n" style="flex:1"><b>${esc(a.nome)}</b><small style="display:block;color:var(--mut)">${esc(a.papel)}</small></div><span class="d" style="width:10px;height:10px;border-radius:50%;background:${STC[a.st]}"></span></div>`).join(''));
-    sc.querySelectorAll('.bot').forEach(el=>el.onclick=()=>openBot(botAgents.find(a=>a.id===el.dataset.id))); if(LIVE){ sc.insertAdjacentHTML('beforeend',`<div class="row"><button class="btn" id="addA">Adicionar à equipe</button></div>`); document.getElementById('addA').onclick=formAgente; } else addPessoaUI(); }
+    sc.querySelectorAll('.bot').forEach(el=>el.onclick=()=>openBot(botAgents.find(a=>a.id===el.dataset.id))); if(OFFICES[office]?.kind==='pessoal') sc.insertAdjacentHTML('beforeend',botoesRelogios()); if(LIVE){ sc.insertAdjacentHTML('beforeend',`<div class="row"><button class="btn" id="addA">Adicionar à equipe</button></div>`); document.getElementById('addA').onclick=formAgente; } else addPessoaUI(); }
 });
+iniciarRelogios({openSheet, esc, toast});
 document.querySelectorAll('#floors button').forEach(b=>b.onclick=()=>setView(+b.dataset.f));
 document.querySelectorAll('#offices button[data-o]').forEach(b=>b.onclick=()=>{ if(b.dataset.o===office) return; office=b.dataset.o; document.querySelectorAll('#offices button').forEach(x=>x.classList.toggle('on',x===b)); closeSheet(); buildOffice(); });
 
