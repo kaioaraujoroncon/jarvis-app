@@ -86,6 +86,11 @@ body.building #joy,body.building #joyT{display:none!important}
 #krbcChips::-webkit-scrollbar{display:none}
 #krbcChips button{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--ink);font:700 12.5px "Plus Jakarta Sans",sans-serif;cursor:pointer;white-space:nowrap}
 #krbcChips button.on{background:var(--cy);color:#fff}
+#krbcClima{right:14px;bottom:calc(256px + env(safe-area-inset-bottom));width:44px;height:44px;padding:0;border-radius:999px;font-size:20px;cursor:pointer;color:#fff;pointer-events:auto}
+#krbcTempo{right:66px;bottom:calc(204px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:20px;pointer-events:auto}
+#krbcTempo button{min-height:42px;padding:0 14px;border:0;border-radius:14px;background:transparent;color:#fff;text-align:left;font:700 13px "Plus Jakarta Sans",sans-serif;cursor:pointer}
+#krbcTempo button.on{background:var(--cy)}
+#krbcTempo button.leve{border-top:1px solid rgba(255,255,255,.16);font-weight:600;opacity:.85}
 #krbcBar{left:50%;transform:translateX(-50%);top:calc(172px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;padding:6px 6px 6px 14px;border-radius:999px;white-space:nowrap;max-width:94vw;font-size:13px}
 #krbcBar b{overflow:hidden;text-overflow:ellipsis}
 #krbcBar button{border:0;border-radius:999px;min-height:38px;padding:0 14px;font:800 13px "Plus Jakarta Sans",sans-serif;background:#f2d84b;color:#1f2937;cursor:pointer}
@@ -110,7 +115,7 @@ body.krbc #mode{top:calc(226px + env(safe-area-inset-top))}
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
-<div id="load">Montando o campus… <small style="opacity:.6">v29</small></div>
+<div id="load">Montando o campus… <small style="opacity:.6">v30</small></div>
 
 <div id="top" class="hud">
   <div id="toprow"><a id="sair" class="glass" href="../novo/" hidden aria-label="Sair do campus">‹ Sair</a><div id="offices" class="glass"><button data-o="escola" class="on"><img src="logo.png" alt="" style="height:18px;vertical-align:-4px;margin-right:6px">Escola Prosperi</button><button data-o="pessoal">KRBC</button></div></div>

@@ -45,6 +45,7 @@ export const CASA = [62, -25, 8.5];
 export const ANFI = [36, -54, 12];
 export const DOMO = [-40, -58, 7];
 export const TOTEM = [4, 25.2];   // placa com o nome, na praça
+export const MASTROS = [[12.5, 25.6], [16.4, 23.9], [20, 21.4]];   // bandeiras da praça
 export const LOTE = [4, -62, 14.5];
 export const QUADRA = { c: [30, 64], ang: -5 * PI / 180, hu: 18, hv: 8.6 };   // área total; a quadra em si tem 23,77 x 10,97 m
 export const LAGO = bolha([-37, -27], 18, 11.5, -.5, 5);
@@ -75,7 +76,8 @@ export function ocupado(x, z, folga = 0, comQuadra = false) {
   if (Math.hypot(x, z) < TORRE_R + folga) return true;
   for (const [cx, cz, r] of [HELIPONTO, CASA, ANFI, DOMO]) if (Math.hypot(x - cx, z - cz) < r + folga) return true;
   for (const s of Object.values(SALAS)) if (Math.hypot(x - s.H[0], z - s.H[1]) < s.R + s.g.L + 4 + folga && distPoli(s.g.pts, x, z) <= folga) return true;
-  if (Math.abs(x - TOTEM[0]) < 3.3 + folga && Math.abs(z - TOTEM[1]) < .35 + folga) return true;
+  if (Math.abs(x - TOTEM[0]) < 1.6 + folga && Math.abs(z - TOTEM[1]) < .35 + folga) return true;
+  if (MASTROS.some(m => Math.hypot(x - m[0], z - m[1]) < .5 + folga)) return true;
   if (distPoli(LAGO, x, z) <= folga || distPoli(ESPELHO, x, z) <= folga) return true;
   return comQuadra && distQuadra(x, z) <= folga;
 }
