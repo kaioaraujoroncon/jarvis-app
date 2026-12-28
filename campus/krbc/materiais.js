@@ -46,6 +46,10 @@ export function materiais(env, noite) {
   const grama = tex(ruido(512, '#4fa836', 9000, (g, x, y, r) => { g.fillStyle = r < .5 ? `rgba(40,120,30,${.12 + r * .3})` : `rgba(140,205,80,${(r - .4) * .4})`; g.fillRect(x, y, 2 + r * 2, 3 + r * 5); }), { rep: 1 / 9 });
   const pedra = tex(tela(512, 512, g => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const v = 226 + rnd() * 20 | 0; g.fillStyle = `rgb(${v},${v},${v - 3})`; g.fillRect(i * 64, j * 64, 64, 64); } g.fillStyle = 'rgba(120,125,135,.35)'; for (let i = 0; i < 8; i++) { g.fillRect(i * 64, 0, 1.5, 512); g.fillRect(0, i * 64, 512, 1.5); } }), { rep: 1 / 10 });
   const asfalto = tex(ruido(256, '#3b4048', 5000, (g, x, y, r) => { g.fillStyle = `rgba(${r < .5 ? '20,22,26' : '110,115,125'},.25)`; g.fillRect(x, y, 1.5, 1.5); }), { rep: 1 / 5 });
+  // relevo das placas da praça e do asfalto (mapa de normais) e brilho irregular da pedra (mapa de aspereza)
+  const pedraN = tex(tela(512, 512, g => { g.fillStyle = 'rgb(128,128,255)'; g.fillRect(0, 0, 512, 512); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { g.fillStyle = `rgb(${128 + (rnd() - .5) * 9 | 0},${128 + (rnd() - .5) * 9 | 0},254)`; g.fillRect(i * 64, j * 64, 64, 64); } for (let i = 0; i < 8; i++) { g.fillStyle = 'rgb(82,128,240)'; g.fillRect(i * 64, 0, 2, 512); g.fillStyle = 'rgb(174,128,240)'; g.fillRect(i * 64 + 2, 0, 2, 512); g.fillStyle = 'rgb(128,82,240)'; g.fillRect(0, i * 64, 512, 2); g.fillStyle = 'rgb(128,174,240)'; g.fillRect(0, i * 64 + 2, 512, 2); } }), { cor: false, rep: 1 / 10 });
+  const pedraR = tex(tela(256, 256, g => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const v = 150 + rnd() * 90 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i * 32, j * 32, 32, 32); } }), { cor: false, rep: 1 / 10 });
+  const asfN = tex(ruido(256, 'rgb(128,128,255)', 5000, (g, x, y, r) => { g.fillStyle = `rgb(${100 + r * 56 | 0},${156 - r * 56 | 0},245)`; g.fillRect(x, y, 2, 2); }), { cor: false, rep: 1 / 5 });
   const onda = tex(tela(256, 256, g => { const d = g.createImageData(256, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const k = 6.2832 / 256, a = Math.cos(k * (x * 3 + y * 2)) + .6 * Math.cos(k * (x * 7 - y * 5)) + .4 * Math.cos(k * (y * 11 + x * 4)), b = Math.cos(k * (y * 4 - x)) + .6 * Math.cos(k * (y * 6 + x * 6)) + .4 * Math.cos(k * (x * 10 - y * 3)), i = (y * 256 + x) * 4; d.data[i] = 128 + a * 12; d.data[i + 1] = 128 + b * 12; d.data[i + 2] = 250; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); }), { cor: false, rep: 1 / 7 });
   const cinza = fachada({ tons: ['#8088a2', '#6b7391', '#9aa2ba', '#5c6484', '#b4bbcc', '#5b8f9a', '#e6e9f0'], lit: .17 });
   const escura = fachada({ tons: ['#454a66', '#3a3f5c', '#524c70', '#30354f', '#666d8c', '#3f6b77', '#a0a7bd'], lit: .15, traco: 'rgba(196,205,228,.8)' });
@@ -58,8 +62,9 @@ export function materiais(env, noite) {
     branco: P({ vertexColors: true, roughness: .38, metalness: .04, envMapIntensity: N ? .7 : .55, emissive: N ? '#8fb2ff' : '#ffffff', emissiveIntensity: N ? .06 : .16 }),
     tinta: P({ vertexColors: true, roughness: .8, metalness: 0, envMapIntensity: .45 }),
     metal: P({ vertexColors: true, roughness: .22, metalness: .95, envMapIntensity: 1.2 }),
-    pedra: P({ map: pedra, color: '#e4e2dc', roughness: .5, metalness: .05, envMapIntensity: .5 }),
-    asfalto: P({ map: asfalto, roughness: .85, envMapIntensity: .3 }),
+    pintura: new THREE.MeshPhysicalMaterial({ envMap: env, vertexColors: true, roughness: .38, metalness: .55, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.1 }),   // tinta de carro com verniz
+    pedra: P({ map: pedra, normalMap: pedraN, normalScale: new THREE.Vector2(.7, .7), roughnessMap: pedraR, color: '#e4e2dc', roughness: .68, metalness: .05, envMapIntensity: .5 }),
+    asfalto: P({ map: asfalto, normalMap: asfN, normalScale: new THREE.Vector2(.6, .6), roughness: .85, envMapIntensity: .3 }),
     grama: P({ map: grama, roughness: 1, envMapIntensity: .25 }),
     folha: P({ vertexColors: true, roughness: .85, envMapIntensity: .35 }),
     agua: P({ color: N ? '#0f4f86' : '#1697b8', metalness: .55, roughness: .06, normalMap: onda, normalScale: new THREE.Vector2(.5, .5), envMapIntensity: 1.2 }),

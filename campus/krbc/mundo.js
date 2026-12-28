@@ -5,13 +5,16 @@ import { SALAS, ROTULOS, PONTOS, QUADRA, HELIPONTO, LOTE, TOTEM, ocupado, livre,
 import { montarPredio } from './predio.js';
 import { placa, imagem, OFF } from './marca.js';
 import { montarSala, postosDe } from './salas.js';
+import { criaBoneco, anima, materiaisBoneco } from './boneco.js';
+import { bandeiras } from './tecido.js';
+import { criarClima } from './clima.js';
 
 const ACOES = () => (window.KRBC_ABRIR = window.KRBC_ABRIR || {});   // outras telas registram aqui: KRBC_ABRIR.metas = () => ...
 
 export function criarKRBC(d) {
   const { renderer, scene, world, camera, controls, flyTo, noite, mobile, labelsEl, clickables, sun, hemi } = d;
   const g = new THREE.Group(); g.visible = false; world.add(g);
-  let K = null, sala = null, T = 0, telas = 0, ativo = false; const abertas = {}, alvos = {};
+  let K = null, clima = null, band = null, sala = null, T = 0, telas = 0, ativo = false; const abertas = {}, alvos = {};
   const solo = new THREE.Mesh(new THREE.CircleGeometry(91.6, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#5fae45' })); solo.position.y = .012; solo.receiveShadow = true; solo.userData.ground = true; g.add(solo); clickables.push(solo);
   { const p = solo.geometry.attributes.position, u = solo.geometry.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i), p.getZ(i)); }
 
@@ -19,6 +22,7 @@ export function criarKRBC(d) {
     if (K) return; K = montarPredio({ renderer, noite, mobile }); g.add(K.g); solo.material = K.mats.grama;
     for (const e of K.emblemas) { const p = placa(e.lado, { env: K.env }); p.position.set(e.x, e.y, e.z); p.rotation.y = e.ry; g.add(p); }   // logo nas torres
     { const [x, z] = TOTEM, o = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.95, .5), new THREE.MeshStandardMaterial({ color: OFF, roughness: .5, envMap: K.env, envMapIntensity: .4, emissive: OFF, emissiveIntensity: noite ? .35 : 0 })), im = imagem('krbc_horizontal_escuro.svg', 5.9, 5.9 * 112 / 399); b.castShadow = true; b.raycast = () => {}; b.position.y = 1.2; im.position.set(0, 1.2, .26); o.add(b, im); o.position.set(x, .1, z); g.add(o); }   // totem da praça
+    band = bandeiras(K.env); g.add(band.g); materiaisBoneco(K.env); clima = criarClima({ ...d, mats: K.mats, grupo: g }); clima.camadas(g); if (leve) clima.leve(true);
     // alvos invisíveis de toque: um por sala, e a torre
     const inv = new THREE.MeshBasicMaterial({ visible: false }); for (const [k, s] of Object.entries(SALAS)) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(s.g.pts.map(p => new THREE.Vector2(p[0], -p[1]))), { depth: s.alt + .7, bevelEnabled: false }).rotateX(-Math.PI / 2), inv); m.userData.krbcSala = k; g.add(m); clickables.push(m); alvos[k] = m; }
     const t = new THREE.Mesh(new THREE.CylinderGeometry(19, 19, 40, 12).translate(0, 20, 0), inv); t.userData.krbcTorre = true; g.add(t); clickables.push(t);
@@ -44,7 +48,7 @@ export function criarKRBC(d) {
   for (const [k, n] of LUGARES) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = n; b.onclick = () => { d.fecharFolha(); if (k === 'geral') { sair(); d.soltar(); vistaGeral(1.2); } else if (k === 'quadra') { sair(); d.soltar(); const P = d.player(), p = noMundo(-15, 5); d.levanta(P); P.path = []; P.state = 'idle'; P.x = p.x; P.z = p.z; vistaQuadra(); } else entrar(k); marca(k); }; chips.appendChild(b); }
   const marca = k => chips.querySelectorAll('button').forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); if (on) chips.scrollTo?.({ left: b.offsetLeft - chips.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
   const acao = k => ACOES()[k] || d.acoes[k];
-  function mostra(k) { if (!abertas[k]) { abertas[k] = montarSala(k, { mats: K.mats, env: K.env }); g.add(abertas[k].g); } abertas[k].g.visible = true; K.salas[k].casca.visible = false; alvos[k].visible = false; }
+  function mostra(k) { if (!abertas[k]) { abertas[k] = montarSala(k, { mats: K.mats, env: K.env }); g.add(abertas[k].g); clima.camadas(abertas[k].g); } abertas[k].g.visible = true; K.salas[k].casca.visible = false; alvos[k].visible = false; }
   function esconde(k) { if (abertas[k]) abertas[k].g.visible = false; K.salas[k].casca.visible = true; alvos[k].visible = true; }
   function entrar(k) {
     if (!K || !SALAS[k]) return; if (sala === k) { vistaSala(k); return; } if (sala) esconde(sala);
@@ -67,6 +71,26 @@ export function criarKRBC(d) {
   function rota(a, b) { const ka = emSala(a), kb = emSala(b), fim = pt(b.x, b.z); if (ka && ka === kb) return [fim]; const out = []; let de = a; if (ka) { const s = SALAS[ka]; out.push(pt(...s.dentro), pt(...s.fora)); de = pt(...s.fora); } if (kb) { const s = SALAS[kb]; return [...out, ...caminho(de, pt(...s.fora)), pt(...s.dentro), fim]; } return [...out, ...caminho(de, b)]; }
   const altura = p => emSala(p) ? .22 : .1;
   const podeAndar = (x, z) => sala ? naSala(sala, x, z, .55) : livre(x, z);
+
+  /* ---- personagens com esqueleto: vestem o boneco simples enquanto o mundo da KRBC está aberto ---- */
+  const vestidos = new Map();
+  function vestir(dt) {
+    const L = d.agentes(), vivos = new Set(); for (const a of L) {
+      if (!a.isPlayer && !a.pess) continue; vivos.add(a); let r = vestidos.get(a); if (r && r.m !== a.m) { r.b.solta(); vestidos.delete(a); r = null; } if (!a.m.g.visible) continue;
+      if (!r) { const look = a.isPlayer || a.npc ? a.look || {} : d.lookDe(a), esporte = a === par; r = { m: a.m, b: criaBoneco({ ...look, curta: esporte, sapato: esporte ? '#f4f6fa' : look.sapato }, { terno: !!a.isPlayer }), x: a.x, z: a.z }; vestidos.set(a, r); a.m.g.add(r.b.raiz); a.m.body.visible = false; r.b.raiz.traverse(o => o.isMesh && o.layers.enable(2)); }
+      if (a.racket && a.racket.parent !== r.b.O.maoD) { r.b.O.maoD.add(a.racket); a.racket.position.set(0, -.06, .02); a.racket.rotation.set(-.55, 0, 0); a.racket.scale.setScalar(1.15); }
+      const vel = Math.hypot(a.x - r.x, a.z - r.z) / Math.max(dt, .001); r.x = a.x; r.z = a.z; const jogo = !!(a.casa?.tenis || a === par || a.isPlayer && jogando); anima(r.b, { v: vel > 14 ? 0 : vel, T, dt, tenis: jogo, bateu: jogo && a.m.arms[1].rotation.x <= -1.9, sentado: a.sit });
+      if (a.sit) r.b.O.quadril.position.y += a.seat?.h || 0;
+    }
+    for (const [a, r] of vestidos) if (!vivos.has(a) || !L.includes(a)) { r.b.solta(); vestidos.delete(a); }
+  }
+  function despir() { for (const [a, r] of vestidos) { if (a.racket) { a.m.arms[1].add(a.racket); a.racket.position.set(0, -.62, .05); a.racket.rotation.set(.4, 0, 0); a.racket.scale.setScalar(1); } a.m.g.remove(r.b.raiz); a.m.body.visible = true; r.b.solta(); } vestidos.clear(); }
+
+  /* ---- botão do clima ---- */
+  const btClima = document.createElement('button'), painel = document.createElement('div'); btClima.id = 'krbcClima'; btClima.type = 'button'; btClima.className = 'hud glass'; btClima.setAttribute('aria-label', 'Clima e efeitos'); btClima.textContent = '☀️'; painel.id = 'krbcTempo'; painel.className = 'hud glass'; btClima.style.display = painel.style.display = 'none'; document.body.append(btClima, painel);
+  const TEMPO = [['sol', '☀️', 'Sol'], ['chuva', '🌧️', 'Chuva'], ['nevoa', '🌫️', 'Névoa']]; let leve = false; try { leve = localStorage.getItem('krbc_leve') === '1'; } catch (e) { /* sem armazenamento */ }
+  function pintaTempo() { painel.innerHTML = ''; for (const [k, e, n] of TEMPO) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${e} ${noite && k === 'sol' ? 'Limpo' : n}`; b.className = clima.alvo === k ? 'on' : ''; b.setAttribute('aria-pressed', clima.alvo === k); b.onclick = () => { clima.escolhe(k); btClima.textContent = e; pintaTempo(); painel.style.display = 'none'; }; painel.appendChild(b); } const l = document.createElement('button'); l.type = 'button'; l.textContent = `⚡ Modo leve: ${leve ? 'ligado' : 'desligado'}`; l.className = 'leve'; l.setAttribute('aria-pressed', leve); l.onclick = () => { leve = !leve; clima.leve(leve); try { localStorage.setItem('krbc_leve', leve ? '1' : '0'); } catch (e) { /* sem armazenamento */ } pintaTempo(); }; painel.appendChild(l); }
+  btClima.onclick = () => { if (painel.style.display === 'none') { pintaTempo(); painel.style.display = ''; } else painel.style.display = 'none'; };
 
   /* ---- agentes: cada um no seu posto ---- */
   const usados = {};
@@ -108,8 +132,8 @@ export function criarKRBC(d) {
     preparaBots(l) { zeraPostos(); l.forEach(b => { b.casa = posto(b); b.pess = true; b.free = true; b.o = true; b.f = 0; const p = b.casa.tenis ? noMundo(11.3, 0) : b.casa; b.x = p.x; b.z = p.z; if (b.casa.tenis) { b.speed = 4.4; d.racket(b, '#a6cf4a'); } b.m.g.rotation.y = Math.random() * 6; b.timer = 8 + Math.random() * 20; }); },
     vive,
     visivel(a) { return a.npc || !a.casa || !a.casa.k || sala === a.casa.k || !emSala(a); },   // dentro de prédio fechado não precisa desenhar
-    abrirMundo() { montar(); ativo = true; g.visible = true; luz(true); chips.style.display = ''; marca('geral'); const P = d.player(); P.x = 12; P.z = 24; vistaGeral(); },
-    fecharMundo() { if (sala) sair(); paraTenis(); ativo = false; g.visible = false; luz(false); chips.style.display = 'none'; rot.forEach(r => r.el.style.display = 'none'); },
+    abrirMundo() { montar(); ativo = true; g.visible = true; luz(true); clima.abre(); chips.style.display = ''; btClima.style.display = ''; marca('geral'); const P = d.player(); P.x = 12; P.z = 24; vistaGeral(); },
+    fecharMundo() { if (sala) sair(); paraTenis(); ativo = false; g.visible = false; clima?.fecha(); luz(false); despir(); chips.style.display = 'none'; btClima.style.display = painel.style.display = 'none'; rot.forEach(r => r.el.style.display = 'none'); },
     toque(ud) { if (ud.krbcSala) { entrar(ud.krbcSala); return true; } if (ud.krbcTorre) { d.abrirEquipe(); return true; } return false; },
     acaoPerto(P) {
       if (jogando) return { t: 'Parar de jogar', fn: paraTenis };
@@ -117,7 +141,7 @@ export function criarKRBC(d) {
       for (const [k, s] of Object.entries(SALAS)) if (Math.hypot(P.x - s.fora[0], P.z - s.fora[1]) < 3.2) return { t: 'Entrar · ' + s.nome, fn: () => entrar(k) };
       const q = naQuadra(P); if (Math.abs(q.u) < 17 && Math.abs(q.v) < 9) return { t: 'Jogar tênis', fn: jogaTenis }; return null;
     },
-    passo(dt, place) { if (!ativo || !K) return; T += dt; K.passo(T); if (sala) abertas[sala].passo?.(T); if (sala === 'kaio' && T > telas) { telas = T + 20; abertas.kaio.atualiza(d.dados?.()); } tenis(dt); const longe = camera.position.y > 16; rot.forEach(r => place(r.el, r.pos, !sala && (r.k || longe && !(retrato() && camera.position.y > 60)) && !tampado(r.pos))); },
-    dbg: { info: () => renderer.info.render, abertas, SALAS },
+    passo(dt, place) { if (!ativo || !K) return; T += dt; K.passo(T); vestir(dt); band.passo(T, dt, { vento: 1 + clima.chuva * .5, molhado: clima.chuva }); if (sala) abertas[sala].passo?.(T); if (sala === 'kaio' && T > telas) { telas = T + 20; abertas.kaio.atualiza(d.dados?.()); } tenis(dt); clima.passo(T, dt, sala); const longe = camera.position.y > 16; rot.forEach(r => place(r.el, r.pos, !sala && (r.k || longe && !(retrato() && camera.position.y > 60)) && !tampado(r.pos))); },
+    dbg: { info: () => renderer.info.render, abertas, SALAS, vestidos, get clima() { return clima; } },
   };
 }

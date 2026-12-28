@@ -368,7 +368,7 @@ const ilha=new THREE.Group(); ilha.visible=false; world.add(ilha);
   const sea=new THREE.Mesh(new THREE.CircleGeometry(2600,48),new THREE.MeshStandardMaterial({color:'#1f9fd4',metalness:.25,roughness:.28})); sea.rotation.x=-Math.PI/2; sea.position.y=-14; ilha.add(sea); ilha.userData.mar=sea;
   { const g=new THREE.SphereGeometry(700,32,16), p=g.attributes.position, col=[], N=(h=>h>=18||h<6)(new Date().getHours()), A=(N?['#0d1c46','#2b4a8f','#c98f6a']:['#3f93e0','#a9d8f6','#eaf6fd']).map(c=>new THREE.Color(c)), c=new THREE.Color(); // céu em degradê
     for(let i=0;i<p.count;i++){ const y=p.getY(i)/700; y>.1?c.copy(A[1]).lerp(A[0],Math.min(1,(y-.1)/.6)):c.copy(A[2]).lerp(A[1],Math.max(0,y/.1)); col.push(c.r,c.g,c.b); }
-    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); const ceu=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false})); ceu.renderOrder=-1; ilha.add(ceu); }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); const ceu=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false})); ceu.renderOrder=-1; ilha.add(ceu); ilha.userData.ceu=ceu; }
   put(new THREE.CylinderGeometry(90,118,17,30),M('#8b7d6b'),0,-8.7,0);                 // rochedo
   put(new THREE.CylinderGeometry(92,92,1.2,72),M('#eceff2',{flatShading:false}),0,-.61,0); // gramado do topo
   put(new THREE.CylinderGeometry(46,52,1.4,32),M('#f1deb0',{flatShading:false}),-150,-13.6,66);   // praia
@@ -937,7 +937,7 @@ async function liveChat(b){
 }
 async function removerAgente(b){ if(!LIVE) return; const r=await sb.from('bots').update({ativo:false}).in('id',b.ids||[b.id]); if(r.error){ toast('Não removeu'); return; } closeSheet(); toast(b.nome+' saiu da equipe'); goLive(); }
 
-KRBC=criarKRBC({renderer,scene,world,camera,controls,flyTo,noite:night,mobile:MOBILE,labelsEl,clickables,sun,hemi:scene.children.find(o=>o.isHemisphereLight),mar:ilha.userData.mar,
+KRBC=criarKRBC({renderer,scene,world,camera,controls,flyTo,noite:night,mobile:MOBILE,labelsEl,clickables,sun,hemi:scene.children.find(o=>o.isHemisphereLight),mar:ilha.userData.mar,ceu:ilha.userData.ceu,agentes:()=>agents,lookDe,
   player:()=>player,bots:()=>botAgents,spawn,racket,toast,fecharFolha:closeSheet,seguir:startFollow,sombra:()=>{ renderer.shadowMap.needsUpdate=true; },
   soltar:()=>{ follow=false; document.getElementById('fol').classList.remove('on'); }, levanta:p=>{ if(p.seat){ p.seat.who=null; p.seat=null; } p.sit=false; p.then=null; p.then2=null; },
   abrirEquipe:()=>document.querySelector('#tabs [data-t=bots]').click(),
