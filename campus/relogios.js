@@ -3,7 +3,7 @@
 // fotografar e enviar. Dois gerentes veem a mesma lista filtrada: Jubileu (relógios, o agente que já existe no mundo pessoal) e Almox (roupas e peças).
 // Os dados ficam no aparelho (localStorage) e, quando USAR_BANCO estiver ligado, também na tabela krbc_itens do Supabase
 // (migração em supabase/migrations/2026-12-28_krbc_relogios_estoque.sql). O banco só é usado depois de aplicada a migração.
-const USAR_BANCO = false;
+const USAR_BANCO = true;
 
 const KEY = 'krbc.relogios.v1';
 export const GERENTES = {
