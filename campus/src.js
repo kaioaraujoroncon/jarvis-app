@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { criarMeuDia } from '../shared/meudia.js';
 import { iniciarRelogios, botoesRelogios } from './relogios.js';
 import { criarKRBC } from './krbc/mundo.js';
+import { LOGO } from './krbc/marca.js';
 {
 /* ================= DADOS DE EXEMPLO (no app real vêm do Supabase) ================= */
 const OFFICES = {
@@ -851,7 +852,7 @@ function renderOfficeChips(){ const el=document.getElementById('offices'); el.in
     b.onclick=()=>{ if(id===office) return; closeSheet(); trocaMundo(id); }; el.append(b); }
   if(LIVE){ const cb=document.createElement('button'); cb.textContent='＋ Construir'; cb.onclick=()=>construirMenu(); el.append(cb); } }
 function trocaMundo(id){ const o=OFFICES[id]; let v=document.getElementById('worldFx'); if(!v){ v=document.createElement('div'); v.id='worldFx'; v.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#fff;font:800 34px system-ui;letter-spacing:.12em;pointer-events:none;opacity:0;transition:opacity .35s;clip-path:circle(0% at 50% 50%)'; document.body.appendChild(v); }
-  v.style.background=o.kind==='pessoal'?'#0e0e10':'radial-gradient(circle,#166534,#0b1020)'; v.innerHTML=(o.kind==='pessoal'?'<img src="krbc_vertical_claro.svg" alt="KRBC · Kaio Roncon Business Company" style="width:min(70vw,340px)">':'')+(o.kind==='pessoal'?'':'<div>'+o.placa+'</div>')+'<div style="font-size:13px;font-weight:600;letter-spacing:.2em;opacity:.8">'+(o.kind==='pessoal'?'':'MUNDO PROSPERI')+'</div>';
+  v.style.background=o.kind==='pessoal'?'#0e0e10':'radial-gradient(circle,#166534,#0b1020)'; v.innerHTML=(o.kind==='pessoal'?'<img src="'+LOGO.vertical+'" alt="KRBC · Kaio Roncon Business Company" style="width:min(70vw,340px)">':'')+(o.kind==='pessoal'?'':'<div>'+o.placa+'</div>')+'<div style="font-size:13px;font-weight:600;letter-spacing:.2em;opacity:.8">'+(o.kind==='pessoal'?'':'MUNDO PROSPERI')+'</div>';
   v.style.transition='clip-path .5s ease-in, opacity .35s'; v.style.opacity='1'; v.style.clipPath='circle(150% at 50% 50%)';
   setTimeout(()=>{ office=id; renderOfficeChips(); buildOffice(); },520);
   setTimeout(()=>{ v.style.transition='opacity .5s'; v.style.opacity='0'; },1100);

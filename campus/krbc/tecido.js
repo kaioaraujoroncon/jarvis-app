@@ -1,14 +1,14 @@
 // KRBC · bandeiras com simulação de tecido (partículas ligadas por molas, integração de Verlet) e vento em rajadas.
 import * as THREE from 'three';
 import { MASTROS } from './planta.js';
-import { OFF, PRETO } from './marca.js';
+import { PRETO, LOGO, encaixa } from './marca.js';
 
 const NX = 15, NY = 10, L = 3.6, A = 2.3, ALT = 9.2;
-function arte(cor, tinta, arq) { const c = document.createElement('canvas'); c.width = 512; c.height = 328; const g = c.getContext('2d'); g.fillStyle = cor; g.fillRect(0, 0, 512, 328); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const i = new Image(); i.onload = () => { const k = 230; g.drawImage(i, (512 - k) / 2, (328 - k) / 2, k, k); if (tinta) { g.globalCompositeOperation = 'source-over'; } t.needsUpdate = true; }; i.src = arq; return t; }
+function arte(cor, arq) { const c = document.createElement('canvas'); c.width = 512; c.height = 328; const g = c.getContext('2d'); g.fillStyle = cor; g.fillRect(0, 0, 512, 328); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const i = new Image(); i.onload = () => { encaixa(g, i, 66, 44, 380, 240); t.needsUpdate = true; }; i.src = arq; return t; }
 
 export function bandeiras(env) {
   const g = new THREE.Group(), metal = new THREE.MeshStandardMaterial({ color: '#dfe5ee', metalness: .95, roughness: .22, envMap: env }), ouro = new THREE.MeshStandardMaterial({ color: '#e3b341', metalness: .95, roughness: .25, envMap: env });
-  const artes = [[PRETO], ['#1f5fd6'], [PRETO]].map(([c]) => arte(c, 0, 'krbc_simbolo_claro.svg')), S = [];
+  const artes = [PRETO, '#1f5fd6', PRETO].map(c => arte(c, LOGO.simbolo)), S = [];
   MASTROS.forEach(([x, z], k) => {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .1, ALT + .3, 12), metal), b = new THREE.Mesh(new THREE.CylinderGeometry(.42, .5, .28, 24), metal), t = new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 10), ouro); p.position.set(x, (ALT + .3) / 2 + .1, z); b.position.set(x, .22, z); t.position.set(x, ALT + .5, z);
     const geo = new THREE.PlaneGeometry(L, A, NX - 1, NY - 1), n = NX * NY, pos = geo.attributes.position, P = new Float32Array(n * 3), O = new Float32Array(n * 3);

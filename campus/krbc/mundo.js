@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { SALAS, ROTULOS, PONTOS, QUADRA, HELIPONTO, LOTE, TOTEM, ocupado, livre, caminho, naSala } from './planta.js';
 import { montarPredio } from './predio.js';
-import { placa, imagem, OFF } from './marca.js';
+import { placa, imagem, OFF, LOGO } from './marca.js';
 import { montarSala, postosDe } from './salas.js';
 import { criaBoneco, anima, materiaisBoneco } from './boneco.js';
 import { bandeiras } from './tecido.js';
@@ -21,7 +21,7 @@ export function criarKRBC(d) {
   function montar() {
     if (K) return; K = montarPredio({ renderer, noite, mobile }); g.add(K.g); solo.material = K.mats.grama;
     for (const e of K.emblemas) { const p = placa(e.lado, { env: K.env }); p.position.set(e.x, e.y, e.z); p.rotation.y = e.ry; g.add(p); }   // logo nas torres
-    { const [x, z] = TOTEM, o = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.95, .5), new THREE.MeshStandardMaterial({ color: OFF, roughness: .5, envMap: K.env, envMapIntensity: .4, emissive: OFF, emissiveIntensity: noite ? .35 : 0 })), im = imagem('krbc_horizontal_escuro.svg', 5.9, 5.9 * 112 / 399); b.castShadow = true; b.raycast = () => {}; b.position.y = 1.2; im.position.set(0, 1.2, .26); o.add(b, im); o.position.set(x, .1, z); g.add(o); }   // totem da praça
+    { const [x, z] = TOTEM, o = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.95, .5), new THREE.MeshStandardMaterial({ color: OFF, roughness: .5, envMap: K.env, envMapIntensity: .4, emissive: OFF, emissiveIntensity: noite ? .35 : 0 })), im = imagem(LOGO.horizontal, 5.9, 5.9 * 112 / 399); b.castShadow = true; b.raycast = () => {}; b.position.y = 1.2; im.position.set(0, 1.2, .26); o.add(b, im); o.position.set(x, .1, z); g.add(o); }   // totem da praça
     band = bandeiras(K.env); g.add(band.g); materiaisBoneco(K.env); clima = criarClima({ ...d, mats: K.mats, grupo: g }); clima.camadas(g); if (leve) clima.leve(true);
     // alvos invisíveis de toque: um por sala, e a torre
     const inv = new THREE.MeshBasicMaterial({ visible: false }); for (const [k, s] of Object.entries(SALAS)) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(s.g.pts.map(p => new THREE.Vector2(p[0], -p[1]))), { depth: s.alt + .7, bevelEnabled: false }).rotateX(-Math.PI / 2), inv); m.userData.krbcSala = k; g.add(m); clickables.push(m); alvos[k] = m; }
@@ -89,7 +89,11 @@ export function criarKRBC(d) {
   /* ---- botão do clima ---- */
   const btClima = document.createElement('button'), painel = document.createElement('div'); btClima.id = 'krbcClima'; btClima.type = 'button'; btClima.className = 'hud glass'; btClima.setAttribute('aria-label', 'Clima e efeitos'); btClima.textContent = '☀️'; painel.id = 'krbcTempo'; painel.className = 'hud glass'; btClima.style.display = painel.style.display = 'none'; document.body.append(btClima, painel);
   const TEMPO = [['sol', '☀️', 'Sol'], ['chuva', '🌧️', 'Chuva'], ['nevoa', '🌫️', 'Névoa']]; let leve = false; try { leve = localStorage.getItem('krbc_leve') === '1'; } catch (e) { /* sem armazenamento */ }
-  function pintaTempo() { painel.innerHTML = ''; for (const [k, e, n] of TEMPO) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${e} ${noite && k === 'sol' ? 'Limpo' : n}`; b.className = clima.alvo === k ? 'on' : ''; b.setAttribute('aria-pressed', clima.alvo === k); b.onclick = () => { clima.escolhe(k); btClima.textContent = e; pintaTempo(); painel.style.display = 'none'; }; painel.appendChild(b); } const l = document.createElement('button'); l.type = 'button'; l.textContent = `⚡ Modo leve: ${leve ? 'ligado' : 'desligado'}`; l.className = 'leve'; l.setAttribute('aria-pressed', leve); l.onclick = () => { leve = !leve; clima.leve(leve); try { localStorage.setItem('krbc_leve', leve ? '1' : '0'); } catch (e) { /* sem armazenamento */ } pintaTempo(); }; painel.appendChild(l); }
+  // o normal é sol. De vez em quando passa uma chuva sozinha: a cada 5 min de mundo aberto há 12% de chance, e ela dura cerca de 1 min
+  let sorteio = 300, passa = 0;
+  function mudaTempo(k) { clima.escolhe(k); btClima.textContent = TEMPO.find(t => t[0] === k)[1]; if (painel.style.display !== 'none') pintaTempo(); }
+  function ceuVivo(dt) { if (passa > 0) { passa -= dt; if (passa <= 0) mudaTempo('sol'); return; } if (clima.alvo !== 'sol') return; sorteio -= dt; if (sorteio > 0) return; sorteio = 300; if (Math.random() < .12) { passa = 50 + Math.random() * 30; mudaTempo('chuva'); } }
+  function pintaTempo() { painel.innerHTML = ''; for (const [k, e, n] of TEMPO) { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${e} ${noite && k === 'sol' ? 'Limpo' : n}`; b.className = clima.alvo === k ? 'on' : ''; b.setAttribute('aria-pressed', clima.alvo === k); b.onclick = () => { passa = 0; sorteio = 300; mudaTempo(k); painel.style.display = 'none'; }; painel.appendChild(b); } const l = document.createElement('button'); l.type = 'button'; l.textContent = `⚡ Modo leve: ${leve ? 'ligado' : 'desligado'}`; l.className = 'leve'; l.setAttribute('aria-pressed', leve); l.onclick = () => { leve = !leve; clima.leve(leve); try { localStorage.setItem('krbc_leve', leve ? '1' : '0'); } catch (e) { /* sem armazenamento */ } pintaTempo(); }; painel.appendChild(l); }
   btClima.onclick = () => { if (painel.style.display === 'none') { pintaTempo(); painel.style.display = ''; } else painel.style.display = 'none'; };
 
   /* ---- agentes: cada um no seu posto ---- */
@@ -132,7 +136,7 @@ export function criarKRBC(d) {
     preparaBots(l) { zeraPostos(); l.forEach(b => { b.casa = posto(b); b.pess = true; b.free = true; b.o = true; b.f = 0; const p = b.casa.tenis ? noMundo(11.3, 0) : b.casa; b.x = p.x; b.z = p.z; if (b.casa.tenis) { b.speed = 4.4; d.racket(b, '#a6cf4a'); } b.m.g.rotation.y = Math.random() * 6; b.timer = 8 + Math.random() * 20; }); },
     vive,
     visivel(a) { return a.npc || !a.casa || !a.casa.k || sala === a.casa.k || !emSala(a); },   // dentro de prédio fechado não precisa desenhar
-    abrirMundo() { montar(); ativo = true; g.visible = true; luz(true); clima.abre(); chips.style.display = ''; btClima.style.display = ''; marca('geral'); const P = d.player(); P.x = 12; P.z = 24; vistaGeral(); },
+    abrirMundo() { montar(); ativo = true; g.visible = true; luz(true); clima.abre(); clima.escolhe('sol', true); passa = 0; sorteio = 300; btClima.textContent = '☀️'; chips.style.display = ''; btClima.style.display = ''; marca('geral'); const P = d.player(); P.x = 12; P.z = 24; vistaGeral(); },
     fecharMundo() { if (sala) sair(); paraTenis(); ativo = false; g.visible = false; clima?.fecha(); luz(false); despir(); chips.style.display = 'none'; btClima.style.display = painel.style.display = 'none'; rot.forEach(r => r.el.style.display = 'none'); },
     toque(ud) { if (ud.krbcSala) { entrar(ud.krbcSala); return true; } if (ud.krbcTorre) { d.abrirEquipe(); return true; } return false; },
     acaoPerto(P) {
@@ -141,7 +145,7 @@ export function criarKRBC(d) {
       for (const [k, s] of Object.entries(SALAS)) if (Math.hypot(P.x - s.fora[0], P.z - s.fora[1]) < 3.2) return { t: 'Entrar · ' + s.nome, fn: () => entrar(k) };
       const q = naQuadra(P); if (Math.abs(q.u) < 17 && Math.abs(q.v) < 9) return { t: 'Jogar tênis', fn: jogaTenis }; return null;
     },
-    passo(dt, place) { if (!ativo || !K) return; T += dt; K.passo(T); vestir(dt); band.passo(T, dt, { vento: 1 + clima.chuva * .5, molhado: clima.chuva }); if (sala) abertas[sala].passo?.(T); if (sala === 'kaio' && T > telas) { telas = T + 20; abertas.kaio.atualiza(d.dados?.()); } tenis(dt); clima.passo(T, dt, sala); const longe = camera.position.y > 16; rot.forEach(r => place(r.el, r.pos, !sala && (r.k || longe && !(retrato() && camera.position.y > 60)) && !tampado(r.pos))); },
+    passo(dt, place) { if (!ativo || !K) return; T += dt; K.passo(T); vestir(dt); band.passo(T, dt, { vento: 1 + clima.chuva * .5, molhado: clima.chuva }); if (sala) abertas[sala].passo?.(T); if (sala === 'kaio' && T > telas) { telas = T + 20; abertas.kaio.atualiza(d.dados?.()); } tenis(dt); ceuVivo(dt); clima.passo(T, dt, sala); const longe = camera.position.y > 16; rot.forEach(r => place(r.el, r.pos, !sala && (r.k || longe && !(retrato() && camera.position.y > 60)) && !tampado(r.pos))); },
     dbg: { info: () => renderer.info.render, abertas, SALAS, vestidos, get clima() { return clima; } },
   };
 }

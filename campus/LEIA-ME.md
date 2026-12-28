@@ -16,9 +16,9 @@ Complexo inspirado no Tencent Helix, gerado em código (three.js), sem arquivo d
 - `kit.js`: ferramentas de geometria (juntam tudo em poucas chamadas de desenho). `materiais.js`: vidro, pedra, grama, água e o céu refletido.
 - `predio.js`: exterior. `salas.js`: interior das seis salas, montado só ao entrar.
 - `escritorio.js`: escritório do Kaio. As telas do fundo mostram a agenda, as tarefas ou metas e o nível de verdade: vêm de `dados()` no `src.js`, que usa `resumo()` do `shared/meudia.js`, e se renovam a cada 20 s com a sala aberta.
-- `marca.js`: placas da logo em relevo.
+- `marca.js`: a logo. Para trocar em todo o mundo 3D, mude só os três arquivos em `LOGO`.
 - `boneco.js`: personagens com esqueleto (17 ossos). Vestem o boneco simples só enquanto a KRBC está aberta; na Prosperi volta o original.
-- `tecido.js`: bandeiras com simulação de tecido. `clima.js`: chuva, piso molhado com reflexo, névoa volumétrica e os níveis de qualidade (2 computador, 1 celular, 0 modo leve; cai sozinho se passar de 36 ms por quadro).
+- `tecido.js`: bandeiras com simulação de tecido. `clima.js`: chuva, piso molhado com reflexo, névoa volumétrica e os níveis de qualidade (o normal é sol; a chuva passa sozinha só de vez em quando) (2 computador, 1 celular, 0 modo leve; cai sozinho se passar de 36 ms por quadro).
 - `mundo.js`: entrar e sair das salas, lugar de cada agente, tênis com o Federer, luz e câmera.
 - Botão principal de cada sala: `window.KRBC_ABRIR.<sala> = () => ...` (`kaio`, `jarvis`, `metas`, `relogios`, `estoque`, `garagem`). Sem registro, o botão não aparece.
 - Metas nas colunas da sala: `window.dispatchEvent(new CustomEvent('krbc:metas',{detail:[{nome,progresso,prazo}]}))`, com `progresso` de 0 a 1.
