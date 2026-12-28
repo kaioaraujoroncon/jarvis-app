@@ -254,7 +254,31 @@
     carregar().then(render);
   }
 
+  // A aba Metas só aparece fora da Escola Prosperi: as metas são da pessoa, e a Prosperi não muda.
+  function escritorioSalvo() {
+    var v = null; try { v = localStorage.getItem('jarvis.escritorio'); } catch (e) {}
+    if (v == null) return null;
+    try { var j = JSON.parse(v); if (typeof j === 'string') return j; } catch (e) {}
+    return v;
+  }
+  function ajustarBarra() {
+    var btn = document.querySelector('#nav [data-v="metas"]');
+    if (!btn) return;
+    btn.style.display = 'none';
+    var c = cliente(); if (!c) return;
+    c.auth.getSession().then(function (x) {
+      if (!(x.data && x.data.session)) return null;
+      return c.from('escritorios').select('id,tipo').order('ordem', { ascending: true }).then(function (r) {
+        if (r.error || !r.data || !r.data.length) return;
+        var salvo = escritorioSalvo();
+        var e = r.data.filter(function (i) { return i.id === salvo; })[0] || r.data[0];
+        if (e.tipo !== 'escola') btn.style.display = '';
+      });
+    }).catch(function () {});
+  }
+
   window.JarvisMetas = { abrir: abrir };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ajustarBarra); else ajustarBarra();
   window.KRBC_ABRIR = window.KRBC_ABRIR || {};
   window.KRBC_ABRIR.metas = function () { abrir(); };
 })();
