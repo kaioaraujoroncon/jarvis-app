@@ -111,9 +111,9 @@ export function criarMeuDia(sb, opts = {}) {
       const pa = await sb.from('agenda_eventos').select('id,calendario,titulo,descricao,inicio,fim,dia_inteiro,recorrente,local').gte('inicio', de.toISOString()).lt('inicio', hojeIni.toISOString()).eq('recorrente', false).order('inicio', { ascending: false });
       const lista = pa.data || [];
       if (lista.length) {
-        const rg = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', lista.map((e) => e.id));
+        const rg = await sb.from('agenda_registros').select('evento_id,feito,relato,nao_aconteceu').in('evento_id', lista.map((e) => e.id));
         const mapa = {}; (rg.data || []).forEach((x) => { mapa[x.evento_id] = x; D.reg[x.evento_id] = x; });
-        D.atr = lista.filter((e) => cabe(e) && !mapa[e.id]?.feito);
+        D.atr = lista.filter((e) => cabe(e) && !mapa[e.id]?.feito && !mapa[e.id]?.nao_aconteceu);
       }
     } catch (e) { D.atr = []; }
     opts.onChange?.(contagem());
@@ -139,7 +139,7 @@ export function criarMeuDia(sb, opts = {}) {
     const hh = e.dia_inteiro ? 'dia todo' : hhmm(e.inicio);
     return `<div class="md-row" style="flex-wrap:wrap"><button class="md-ck" data-md="ckev" data-id="${esc(e.id)}" aria-pressed="false" aria-label="Aconteceu: ${esc(limpa(e.titulo))}">${CK}</button>
       <button class="md-op" data-md="abrir" data-k="ev" data-id="${esc(e.id)}"><div class="md-t">${esc(limpa(e.titulo))}</div><div class="md-m">${esc(dia)} · ${esc(hh)} · ${/prosperi/i.test(e.calendario) ? 'Agenda da escola' : 'Sua agenda'}</div></button>
-      <div style="display:flex;gap:6px;width:100%;padding:0 0 8px 44px"><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="0">Passar p/ hoje</button><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="1">Amanhã</button></div></div>`;
+      <div style="display:flex;gap:6px;width:100%;padding:0 0 8px 44px"><button class="md-chip" data-md="naoaconteceu" data-id="${esc(e.id)}">Não aconteceu</button><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="0">Passar p/ hoje</button><button class="md-chip" data-md="mover" data-id="${esc(e.id)}" data-n="1">Amanhã</button></div></div>`;
   }
   function linhaEv(e) {
     const r = D.reg[e.id] || {}, t = tarefaDe('agenda', e.id);
@@ -250,6 +250,7 @@ ${k === 'tf' && t && !feito ? `<form data-md="agendar" data-id="${esc(id)}" styl
       else if (a === 'setor') ir({ v: 'setor', id: id || null });
       else if (a === 'aba') { D.aba = b.dataset.a; render(); }
       else if (a === 'criarev') { const sg = D.sug?.[id]; if (sg?.quando) { b.disabled = true; await rpc('evento_criar', { p_titulo: sg.titulo, p_dia: sg.quando, p_hora: sg.hora || null, p_duracao_min: 60, p_calendario: b.dataset.cal, p_descricao: sg.resumo || null }); delete D.sug[id]; toast('Evento enviado ao Google · aparece em instantes'); setTimeout(() => recarregar().catch(() => {}), 9000); render(); } }
+      else if (a === 'naoaconteceu') { b.disabled = true; await rpc('agenda_nao_aconteceu', { p_evento: id }); toast('Marcado como não aconteceu'); await carregar(); render(); }
       else if (a === 'mover') { const n = +b.dataset.n; const dia = n === 0 ? hojeISO() : addDias(hojeISO(), n); b.disabled = true; await rpc('evento_mover', { p_evento: id, p_dia: dia, p_hora: null }); toast(n === 0 ? 'Passou para hoje' : 'Passou para amanhã'); await carregar(); render(); }
       else if (a === 'organizar') { D.plano = { carregando: true }; render(); const x = await sb.functions.invoke('organizar-dia', { body: {} }); D.plano = (x.error || !x.data || x.data.erro) ? { falhou: true } : x.data; render(); }
       else if (a === 'cancelarplano') { D.plano = null; render(); }
