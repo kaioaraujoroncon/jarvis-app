@@ -22,6 +22,22 @@ const FERRAMENTAS = [{
   },
 }];
 
+// Gerentes do mundo pessoal que leem as peças cadastradas (relógios e estoque). Só leitura.
+const GERENTE_ESTOQUE: Record<string, { tipos: string[]; papel: string }> = {
+  Jubileu: { tipos: ['relogio'], papel: 'gerente de relógios: estoque, anúncios, fotos e envios dos relógios' },
+  Almox: { tipos: ['roupa', 'peca'], papel: 'gerente de estoque: estoque, anúncios, fotos e envios de roupas e peças' },
+};
+
+async function estoqueDoGerente(sb: any, m: any) {
+  const g = GERENTE_ESTOQUE[m.bot?.nome];
+  if (!g) return null;
+  try {
+    const { data } = await sb.from('krbc_itens').select('nome,tipo,marca,gaveta,venda,anunciado,fotografado,enviado,enviar_para')
+      .eq('user_id', m.user_id).eq('vendido', false).in('tipo', g.tipos).order('gaveta').limit(60);
+    return { papel: g.papel, itens: (data || []).map((i: any) => ({ ...i, anunciado: !!i.anunciado, fotografado: !!i.fotografado, enviado: !!i.enviado })) };
+  } catch { return { papel: g.papel, itens: [], erro: true }; }
+}
+
 function sistema(m: any): string {
   const b = m.bot, setor = !!m.sala_setor;
   const equipe = [{ id: b.id, nome: b.nome, funcao: b.missao || '' }, ...(m.colegas || []).map((c: any) => ({ id: c.id, nome: c.nome, funcao: c.missao || '', tipo: c.tipo }))];
@@ -34,6 +50,7 @@ function sistema(m: any): string {
     `Equipe do setor (ids válidos para "para"): ${JSON.stringify(equipe)}`,
     `Pendências do setor hoje: ${JSON.stringify(m.pendencias || [])}`,
     `Tarefas abertas do setor: ${JSON.stringify(m.tarefas || [])}`,
+    m.estoque ? `Você é ${m.estoque.papel}. Peças cadastradas que você acompanha (não vendidas): ${JSON.stringify(m.estoque.itens)}. Responda com base nessa lista; se ela estiver vazia ou houver erro, diga isso em vez de inventar.` : '',
     (m.relatos && m.relatos.length) ? `Relatos recentes do Kaio sobre compromissos da agenda (o que aconteceu, escrito por ele; use só como contexto, não repita sem necessidade): ${JSON.stringify(m.relatos)}` : '',
     'Regras: responda em português do Brasil, direto, no máximo 6 linhas, sem enrolação. Não invente fatos, números, valores, datas nem nomes que não estejam aqui ou na conversa. Valores financeiros da Escola Prosperi só contam o que foi efetivamente pago, nunca previsão. Não diga que fez algo que não fez: só afirme tarefas que você realmente criou com a ferramenta.',
     b.tom ? 'Tom: ' + b.tom : '',
@@ -69,6 +86,7 @@ async function responder(sb: any, chave: string, m: any) {
     return 'pessoa';
   }
   m.relatos = await relatosRecentes(sb, m.user_id);
+  m.estoque = await estoqueDoGerente(sb, m);
   const msgs: any[] = [];
   for (const h of m.historico || []) {
     const role = h.autor === 'kaio' ? 'user' : 'assistant';

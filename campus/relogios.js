@@ -42,8 +42,8 @@ async function carregarDoBanco() {
 // Ligue uma vez, no arranque: recebe as funções de tela do src.js.
 export function iniciarRelogios(d) {
   deps = d;
-  banco = USAR_BANCO && !!d.getSb();
-  if (banco) carregarDoBanco();
+  // O cliente do Supabase é criado depois desta chamada no src.js: só lê o banco depois que o script terminou.
+  if (USAR_BANCO) setTimeout(() => { banco = !!deps.getSb(); if (banco) carregarDoBanco(); }, 0);
   // Ações da própria aba. O listener fica no contêiner da folha, que sobrevive às trocas de conteúdo.
   document.getElementById('sc').addEventListener('click', onClick);
   // Gancho para as salas 3D: o botão dentro de cada sala chama estas funções.
