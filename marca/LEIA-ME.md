@@ -1,4 +1,6 @@
 # Marca KRBC
-- `krbc_simbolo.svg` / `.png`: símbolo (K em anel laranja→azul sobre azul marinho). Usado na fachada da torre e na transição de mundo.
-- `krbc_logo.svg` / `.png`: logo horizontal com o nome.
-- Cores: azul marinho #0a1f5c, laranja #ff7a1a, azul #4da3ff, preto #0b0f1e, verde #2f9e44.
+Logo atual (28/12/2026): letras KRBC em grade 2 x 2, traço de ponta redonda, com "Kaio Roncon Business Company". Só duas cores: preto #0e0e10 e off-white #f2efe8.
+- `krbc_simbolo_*.svg`: só as letras. `krbc_vertical_*.svg`: letras com o nome embaixo. `krbc_horizontal_*.svg`: nome ao lado.
+- `*_claro.svg` vai em fundo escuro; `*_escuro.svg` vai em fundo claro. `krbc_prancha.svg` mostra as duas.
+- `gerar_logo.py` gera todos os arquivos. No campus 3D, as mesmas letras viram relevo em `campus/krbc/marca.js`.
+- `antiga/`: marca anterior (K em anel laranja e azul), fora de uso.
