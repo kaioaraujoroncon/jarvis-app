@@ -154,6 +154,7 @@ window.addEventListener('error',function(e){show(e.message||'erro');});
 setTimeout(function(){var l=document.getElementById('load');if(l&&l.parentNode&&l.style.opacity!=='0')show('Demorou demais para abrir. Versão v11.');},15000);
 try{var c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))show('Este navegador n\u00e3o liberou o 3D (WebGL).');}catch(e){show(e.message);}})();
 </script>
+<script src="../metas.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
