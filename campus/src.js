@@ -408,7 +408,7 @@ const ilha=new THREE.Group(); ilha.visible=false; world.add(ilha);
     put(new THREE.CylinderGeometry(.16*sc,.24*sc,3.2*sc,6),M('#8b5a2b'),x,1.6*sc,z);
     for(let k=0;k<3;k++){ const l=put(new THREE.SphereGeometry(1.5*sc,6,5),M('#2f7d3f'),x+Math.cos(k*2.1)*.9*sc,3.4*sc,z+Math.sin(k*2.1)*.9*sc); l.scale.set(1,.45,1); } }
 }
-const KRBC_FOOT=[[0, 0, 17.5, "torre"], [36.0, 30.2, 13, "casa"], [8.3, 39.1, 11.5, "garagem"], [37.6, -13.7, 19.5, "quadra"], [-18.5, 32.0, 13.5, "anfiteatro"], [-38.0, 15.4, 10, "lago"], [-27.6, -4.9, 6.2, "supertree"], [-39.9, -24.9, 5.0, "supertree"], [-15.1, -22.4, 5.6, "supertree"], [-6.4, -45.6, 4.5, "supertree"], [-49.0, 0.0, 4.2, "supertree"], [-33.5, -15.6, 8.5, "cupula"], [-13.3, -36.6, 7.5, "cupula"]];
+const KRBC_FOOT=[[0, 0, 21, "torre"], [36.0, 30.2, 13, "casa"], [8.3, 39.1, 11.5, "garagem"], [37.6, -13.7, 19.5, "quadra"], [-18.5, 32.0, 13.5, "anfiteatro"], [-38.0, 15.4, 10, "lago"], [-27.6, -4.9, 6.2, "supertree"], [-39.9, -24.9, 5.0, "supertree"], [-15.1, -22.4, 5.6, "supertree"], [-6.4, -45.6, 4.5, "supertree"], [-49.0, 0.0, 4.2, "supertree"], [-33.5, -15.6, 8.5, "cupula"], [-13.3, -36.6, 7.5, "cupula"]];
 const KRBC_VIAS=[[40, 33], [78, 28], [-20, 29], [120, 25], [158, 30], [205, 28], [250, 30], [-72, 25]];
 const KRBC_LOTE=[12.0, -38.0, 14.5], KRBC_QUADRA=[37.59, -13.68, -20, 18, 9];
 function dQuadra(x,z){ const [qx,qz,ang,hu,hv]=KRBC_QUADRA, qa=ang*Math.PI/180+Math.PI/2, dx=x-qx, dz=z-qz; const u=dx*Math.cos(qa)+dz*Math.sin(qa), v=-dx*Math.sin(qa)+dz*Math.cos(qa); return Math.hypot(Math.max(Math.abs(u)-hu,0),Math.max(Math.abs(v)-hv,0)); }

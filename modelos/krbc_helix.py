@@ -30,8 +30,8 @@ def mat(nome, cor, metal=0.0, rough=0.5, emis=None, es=0.0):
     return m
 
 MAT = {
-    'vidro':  mat('vidro', '#1f3550', .3, .15),                            # vidro escuro
-    'vidro2': mat('vidro2', '#2b4a6b', .3, .18),
+    'vidro':  mat('vidro', '#a9bccc', .0, .22),                            # vidro prateado
+    'vidro2': mat('vidro2', '#7f97ab', .0, .25),
     'branco': mat('branco', '#f5f7fa', .05, .38),
     'teal':   mat('teal', '#2bb3a3', .1, .2, emis='#2bb3a3', es=.25),
     'verde':  mat('verde', '#3c9d4a', 0, .85),
@@ -99,7 +99,7 @@ def caminho_torre(ang, h, tw, n=90):
     pts = []
     for i in range(n+1):
         s = i/n
-        rho = 1.4 + 6.4*(s**1.1)                    # base junta no centro, abre até o topo
+        rho = 3.4 + 5.6*(s**1.1)                    # base junta no centro, abre até o topo
         th = math.radians(ang) + tw*s                # giro em espiral
         x, z = rho*math.cos(th), rho*math.sin(th)
         bx, by = P(x, z)
@@ -108,7 +108,7 @@ def caminho_torre(ang, h, tw, n=90):
 
 # perfil facetado (16 lados, cantos alternados): a fachada com malha fina
 prof_torre = poly_profile('perfil_torre', [
-    (3.1*math.cos(a)*(1.0 if k % 2 == 0 else .93), 2.3*math.sin(a)*(1.0 if k % 2 == 0 else .93))
+    (4.0*math.cos(a)*(1.0 if k % 2 == 0 else .93), 3.0*math.sin(a)*(1.0 if k % 2 == 0 else .93))
     for k, a in enumerate([2*math.pi*i/16 for i in range(16)])])
 
 for idx, (ang, h, mk) in enumerate(TORRES):
@@ -121,11 +121,11 @@ for idx, (ang, h, mk) in enumerate(TORRES):
     box(f'faixa{idx}', (6.0, 5.0, .35), (mx, my, h*.5), MAT['branco'], rot=(0, 0, math.radians(ang)+tw*.5))
 
 # ---------- 2. Cinco asas em gota (r≈13.5) com teto branco inteiro e claraboia ----------
-ASAS = [(0, 13.5, 11.0), (72, 13.8, 12.5), (144, 13.0, 9.5), (216, 13.6, 11.5), (288, 13.2, 10.0)]
+ASAS = [(0, 15.5, 11.0), (72, 15.8, 12.5), (144, 15.0, 9.5), (216, 15.6, 11.5), (288, 15.2, 10.0)]
 for idx, (ang, r, h) in enumerate(ASAS):
     bx, by = P(r*math.cos(math.radians(ang)), r*math.sin(math.radians(ang)))
-    dome(f'asa{idx}', 5.0, 3.5, h, (bx, by, 0), MAT['vidro2'])
-    dome(f'asaTeto{idx}', 5.6, 4.1, 0.9, (bx, by, h-0.2), MAT['branco'])
+    dome(f'asa{idx}', 6.2, 4.4, h, (bx, by, 0), MAT['vidro2'])
+    dome(f'asaTeto{idx}', 6.9, 5.1, 1.0, (bx, by, h-0.2), MAT['branco'])
     dome(f'claraboia{idx}', 2.6, 1.6, 0.15, (bx+.5, by, h+0.6), MAT['teal'])
     for k, zd in enumerate([2.5, 5.5]):
         dome(f'degrau{idx}_{k}', 5.2-.3*k, 3.7-.3*k, .2, (bx, by, zd), MAT['branco'])
