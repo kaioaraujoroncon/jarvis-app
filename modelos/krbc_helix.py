@@ -40,6 +40,12 @@ MAT = {
     'agua':   mat('agua', '#1e88c7', .2, .04),
     'navy':   mat('navy', '#0a1f5c', .3, .4),
     'quadra': mat('quadra', '#2563eb', 0, .6),
+    'tronco': mat('tronco', '#6b4423', 0, .8),
+    'copa':   mat('copa', '#2f9e44', 0, .7),
+    'dourado': mat('dourado', '#d4a017', .8, .3),
+    'vermelho': mat('vermelho', '#d62828', 0, .5),
+    'central': mat('central', '#f5f7fa', .1, .3, emis='#4da3ff', es=1.2),
+    'lago':   mat('lago', '#1e88c7', .2, .05),
 }
 
 def apply(obj, m):
@@ -197,6 +203,46 @@ for k, m in enumerate(['branco', 'teal', 'cinza']):
 # ---------- 7. Sala de estoque e relógios, ao sul da torre ----------
 sx, sy = P(-4.0, -14.5)
 box('estoque_relogios', (4.5, 3.5, 2.8), (sx, sy, 1.4), MAT['navy'])
+
+# ---------- 8. Zonas da planta que os rótulos apontam: lago, anfiteatro, jardins com supertrees e cúpulas ----------
+def arvore(nome, campus_x, campus_z, h, copa):
+    bx, by = P(campus_x, campus_z)
+    cylinder(nome+'_tronco', .35, h, (bx, by, h/2), MAT['tronco'], 8)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, location=(bx, by, h+copa*.6), radius=copa)
+    apply(bpy.context.active_object, MAT['copa'])
+
+# lago (planta: -38, 15.4, raio 10)
+lx, ly = P(-38.0, 15.4)
+cylinder('lago', 10.0, .15, (lx, ly, .08), MAT['lago'], 48)
+# anfiteatro (planta: -18.5, 32.0), degraus laranja -> azul
+ax_, ay_ = P(-18.5, 32.0)
+for k, cor in enumerate(['#ff7a1a', '#f0a050', '#7fb8e8', '#4da3ff']):
+    m = mat(f'anf{k}', cor, 0, .5)
+    cylinder(f'anf{k}', 13.5-2.4*k, .5, (ax_, ay_, .25+.5*k), m, 40)
+# jardins: supertrees e cúpulas de vidro (planta)
+for (x, z, r) in [(-27.6, -4.9, 6.2), (-39.9, -24.9, 5.0), (-15.1, -22.4, 5.6), (-6.4, -45.6, 4.5), (-49.0, 0.0, 4.2)]:
+    arvore(f'super{x}_{z}', x, z, 7.0, r*.45)
+for (x, z, r) in [(-33.5, -15.6, 8.5), (-13.3, -36.6, 7.5)]:
+    cx_, cy_ = P(x, z)
+    dome(f'cupula{x}_{z}', r*.9, r*.9, 4.0, (cx_, cy_, 0), MAT['vidro2'])
+    cylinder(f'cupula_base{x}_{z}', r*.95, .2, (cx_, cy_, .1), MAT['verde'], 40)
+# árvores extras em volta da praça e da casa (verde da referência)
+for i, (x, z) in enumerate([(-22, 4), (-26, 18), (-10, 28), (28, 20), (30, -22), (48, -28), (60, 10), (-20, -28)]):
+    arvore(f'arv{i}', x, z, 4.5, 2.2)
+
+# ---------- 9. Central de IA do Jarvis (grande, em destaque), sala de metas e sala do Kaio ----------
+# Central: no leste, perto da quadra e da casa, para ser vista de longe. Coroa dourada e anel azul luminoso.
+cx_, cy_ = P(46.0, 6.0)
+cylinder('central_base', 7.5, 1.0, (cx_, cy_, .5), MAT['branco'], 48)
+cylinder('central_corpo', 6.2, 15.0, (cx_, cy_, 8.5), MAT['branco'], 48)
+cylinder('central_anel', 6.6, .5, (cx_, cy_, 12.0), MAT['central'], 48)
+cylinder('central_coroa', 4.2, 1.5, (cx_, cy_, 16.5), MAT['dourado'], 48)
+dome('central_cupula', 4.2, 4.2, 3.0, (cx_, cy_, 17.25), MAT['vidro2'])
+# Sala de metas 2027: volume baixo e vermelho/prata ao norte da central
+mx_, my_ = P(28.0, 8.0)
+box('sala_metas', (6.0, 5.0, 4.0), (mx_, my_, 2.0), MAT['cinza'])
+box('sala_metas_faixa', (6.2, 5.2, .4), (mx_, my_, 4.2), MAT['vermelho'])
+# Sala do Kaio (a sala pessoal fica no mesmo volume de metas; o interior é da thread de agenda)
 
 # ---------- Exporta GLB (Y para cima, sistema do campus) ----------
 bpy.ops.object.select_all(action='SELECT')
