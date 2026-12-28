@@ -16,7 +16,7 @@ Complexo inspirado no Tencent Helix, gerado em código (three.js), sem arquivo d
 - `kit.js`: ferramentas de geometria (juntam tudo em poucas chamadas de desenho). `materiais.js`: vidro, pedra, grama, água e o céu refletido.
 - `predio.js`: exterior. `salas.js`: interior das seis salas, montado só ao entrar.
 - `escritorio.js`: escritório do Kaio. As telas do fundo mostram a agenda, as tarefas ou metas e o nível de verdade: vêm de `dados()` no `src.js`, que usa `resumo()` do `shared/meudia.js`, e se renovam a cada 20 s com a sala aberta.
-- `marca.js`: a logo. Para trocar em todo o mundo 3D, mude só os três arquivos em `LOGO`.
+- `marca.js`: a logo. Para trocar em todo o mundo 3D, mude só o arquivo e o fundo em `LOGO`.
 - `boneco.js`: personagens com esqueleto (17 ossos). Vestem o boneco simples só enquanto a KRBC está aberta; na Prosperi volta o original.
 - `tecido.js`: bandeiras com simulação de tecido. `clima.js`: chuva, piso molhado com reflexo, névoa volumétrica e os níveis de qualidade (o normal é sol; a chuva passa sozinha só de vez em quando) (2 computador, 1 celular, 0 modo leve; cai sozinho se passar de 36 ms por quadro).
 - `mundo.js`: entrar e sair das salas, lugar de cada agente, tênis com o Federer, luz e câmera.

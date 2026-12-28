@@ -76,7 +76,7 @@ export function ocupado(x, z, folga = 0, comQuadra = false) {
   if (Math.hypot(x, z) < TORRE_R + folga) return true;
   for (const [cx, cz, r] of [HELIPONTO, CASA, ANFI, DOMO]) if (Math.hypot(x - cx, z - cz) < r + folga) return true;
   for (const s of Object.values(SALAS)) if (Math.hypot(x - s.H[0], z - s.H[1]) < s.R + s.g.L + 4 + folga && distPoli(s.g.pts, x, z) <= folga) return true;
-  if (Math.abs(x - TOTEM[0]) < 3.3 + folga && Math.abs(z - TOTEM[1]) < .35 + folga) return true;
+  if (Math.abs(x - TOTEM[0]) < 1.6 + folga && Math.abs(z - TOTEM[1]) < .35 + folga) return true;
   if (MASTROS.some(m => Math.hypot(x - m[0], z - m[1]) < .5 + folga)) return true;
   if (distPoli(LAGO, x, z) <= folga || distPoli(ESPELHO, x, z) <= folga) return true;
   return comQuadra && distQuadra(x, z) <= folga;

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { SALAS, ROTULOS, PONTOS, QUADRA, HELIPONTO, LOTE, TOTEM, ocupado, livre, caminho, naSala } from './planta.js';
 import { montarPredio } from './predio.js';
-import { placa, imagem, OFF, LOGO } from './marca.js';
+import { placa } from './marca.js';
 import { montarSala, postosDe } from './salas.js';
 import { criaBoneco, anima, materiaisBoneco } from './boneco.js';
 import { bandeiras } from './tecido.js';
@@ -21,7 +21,7 @@ export function criarKRBC(d) {
   function montar() {
     if (K) return; K = montarPredio({ renderer, noite, mobile }); g.add(K.g); solo.material = K.mats.grama;
     for (const e of K.emblemas) { const p = placa(e.lado, { env: K.env }); p.position.set(e.x, e.y, e.z); p.rotation.y = e.ry; g.add(p); }   // logo nas torres
-    { const [x, z] = TOTEM, o = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.95, .5), new THREE.MeshStandardMaterial({ color: OFF, roughness: .5, envMap: K.env, envMapIntensity: .4, emissive: OFF, emissiveIntensity: noite ? .35 : 0 })), im = imagem(LOGO.horizontal, 5.9, 5.9 * 112 / 399); b.castShadow = true; b.raycast = () => {}; b.position.y = 1.2; im.position.set(0, 1.2, .26); o.add(b, im); o.position.set(x, .1, z); g.add(o); }   // totem da praça
+    { const p = placa(3, { env: K.env, prof: .4 }); p.position.set(TOTEM[0], 1.62, TOTEM[1] - .2); g.add(p); }   // placa da praça
     band = bandeiras(K.env); g.add(band.g); materiaisBoneco(K.env); clima = criarClima({ ...d, mats: K.mats, grupo: g }); clima.camadas(g); if (leve) clima.leve(true);
     // alvos invisíveis de toque: um por sala, e a torre
     const inv = new THREE.MeshBasicMaterial({ visible: false }); for (const [k, s] of Object.entries(SALAS)) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(s.g.pts.map(p => new THREE.Vector2(p[0], -p[1]))), { depth: s.alt + .7, bevelEnabled: false }).rotateX(-Math.PI / 2), inv); m.userData.krbcSala = k; g.add(m); clickables.push(m); alvos[k] = m; }
