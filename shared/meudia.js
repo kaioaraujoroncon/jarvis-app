@@ -102,9 +102,10 @@ export function criarMeuDia(sb, opts = {}) {
     const mc = await sb.from('pendencia_marcas').select('item_id'); const marcados = new Set((mc.data || []).map((m) => m.item_id));
     D.userId = u.data?.user?.id || null;
     const cabe = opts.filtroCal || (() => true);
-    D.ev = ev.data.filter(cabe); D.itens = it.data.filter((x) => !marcados.has(x.id)); D.tarefas = ta.data; D.feitas = tf.data; D.bots = bs.data; D.esc = es.data || [];
+    D.ev = ev.data.filter(cabe); if (D.dia === hojeISO()) D.hoje = { dia: D.dia, ev: ev.data }; D.itens = it.data.filter((x) => !marcados.has(x.id)); D.tarefas = ta.data; D.feitas = tf.data; D.bots = bs.data; D.esc = es.data || [];
     D.reg = {};
-    if (D.ev.length) { const r = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', D.ev.map((e) => e.id)); (r.data || []).forEach((x) => { D.reg[x.evento_id] = x; }); }
+    if (ev.data.length) { const r = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', ev.data.map((e) => e.id)); (r.data || []).forEach((x) => { D.reg[x.evento_id] = x; }); }
+    if (D.dia === hojeISO()) D.hoje.reg = D.reg;
     D.atr = [];
     try {
       const hojeIni = new Date(hojeISO() + 'T00:00:00'), de = new Date(hojeIni); de.setDate(de.getDate() - 7);
@@ -310,6 +311,8 @@ ${k === 'tf' && t && !feito ? `<form data-md="agendar" data-id="${esc(id)}" styl
     abrirTarefa: (id) => abrir({ v: 'det', k: 'tf', id }),
     atualizar: async () => { try { await carregar(); } catch (e) { /* silencioso */ } return contagem(); },
     tarefasDo: (ids) => D.tarefas.filter((t) => ids.includes(t.setor_id)),
+    // resumo para as telas do escritório 3D: só o que é do mundo aberto agora
+    resumo: () => { if (D.hoje?.dia !== hojeISO()) return null; const cabe = opts.filtroCal || (() => true); return { eventos: D.hoje.ev.filter(cabe).map((e) => ({ titulo: limpa(e.titulo), inicio: e.inicio, fim: e.fim, dia: e.dia_inteiro, feito: !!(D.hoje.reg || D.reg)[e.id]?.feito })), tarefas: D.tarefas.filter((t) => cabe({ calendario: calDe(t) })).map((t) => t.titulo) }; },
     get aberto() { return !ov.hidden; },
   };
 }
