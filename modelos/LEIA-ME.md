@@ -19,3 +19,10 @@ Para trocar o modelo: exporte do Blender em File > Export > glTF 2.0 (.glb), nom
 Gerada por `krbc_blender.py` → `krbc.glb` + `krbc_planta.json` (posições, áreas ocupadas, caminhos e lote). O campus lê esses números em `campus/src.js` (KRBC_FOOT, KRBC_VIAS, KRBC_LOTE, KRBC_QUADRA): se mudar a planta, atualize-os juntos.
 Áreas: Torre KRBC (escritório, 18 andares, emblema), Heliponto (plataforma no 14º andar), Casa (discos em balanço sobre o penhasco, piscina), Garagem (torre-vitrine com rampa em espiral), Quadra de tênis (medidas oficiais), Anfiteatro (briefing do dia), Lago com ponte, Jardins (6 supertrees, 2 cúpulas, uma com cascata), Lote de expansão (único lugar onde o Construir aceita novas alas no KRBC).
 Versão anterior: `krbc_blender_v3.py` / `krbc_v3.glb`.
+
+## KRBC v5 · estilo Tencent Helix (atual)
+- Gerado por `krbc_helix.py` (sem Blender: trimesh + numpy). Saídas: `krbc_helix.glb` (copiado para `modelos/krbc.glb` e `campus/krbc.glb`) e `krbc_helix_preview.png`. Rodar: `python3 krbc_helix.py`.
+- Referência: Tencent Helix, Büro Ole Scheeren, Shenzhen (https://www.buro-os.com/projects/tencent-helix): quatro torres entrelaçadas em volta de um núcleo em espiral, cinco asas baixas em vela, paisagem verde em terraços.
+- Torre: quatro torres prata/vidro navy giradas (até 72 m) com faixas brancas de andar e coroa branca; hélice laranja (Vortex) no centro; cinco asas teal com teto branco; podium verde. Heliponto em balanço em y≈44.2 (x≈12.5, z≈-8.5 na planta).
+- Pegada mantida (raio ≈17 m) para o campus continuar encaixando; a planta (`krbc_planta.json`) não mudou.
+- A versão anterior foi salva em `krbc_v4.glb`. O `krbc.blend` da v4 continua no repo, mas esta versão não tem um `.blend` correspondente.
