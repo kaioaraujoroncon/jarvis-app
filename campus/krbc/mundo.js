@@ -1,8 +1,9 @@
 // KRBC · o mundo pessoal vivo: monta o complexo, abre as salas, põe cada agente no seu lugar e cuida da quadra.
 // O src.js só entrega as peças do jogo (câmera, bonecos, folha de painel) e chama os ganchos daqui.
 import * as THREE from 'three';
-import { SALAS, ROTULOS, PONTOS, QUADRA, HELIPONTO, LOTE, ocupado, livre, caminho, naSala } from './planta.js';
+import { SALAS, ROTULOS, PONTOS, QUADRA, HELIPONTO, LOTE, TOTEM, ocupado, livre, caminho, naSala } from './planta.js';
 import { montarPredio } from './predio.js';
+import { placa, imagem, OFF } from './marca.js';
 import { montarSala, postosDe } from './salas.js';
 
 const ACOES = () => (window.KRBC_ABRIR = window.KRBC_ABRIR || {});   // outras telas registram aqui: KRBC_ABRIR.metas = () => ...
@@ -10,14 +11,14 @@ const ACOES = () => (window.KRBC_ABRIR = window.KRBC_ABRIR || {});   // outras t
 export function criarKRBC(d) {
   const { renderer, scene, world, camera, controls, flyTo, noite, mobile, labelsEl, clickables, sun, hemi } = d;
   const g = new THREE.Group(); g.visible = false; world.add(g);
-  let K = null, sala = null, T = 0, ativo = false; const abertas = {}, alvos = {};
+  let K = null, sala = null, T = 0, telas = 0, ativo = false; const abertas = {}, alvos = {};
   const solo = new THREE.Mesh(new THREE.CircleGeometry(91.6, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#5fae45' })); solo.position.y = .012; solo.receiveShadow = true; solo.userData.ground = true; g.add(solo); clickables.push(solo);
   { const p = solo.geometry.attributes.position, u = solo.geometry.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i), p.getZ(i)); }
 
   function montar() {
     if (K) return; K = montarPredio({ renderer, noite, mobile }); g.add(K.g); solo.material = K.mats.grama;
-    const tx = new THREE.TextureLoader().load('krbc_simbolo.png'); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; K.tx = tx;
-    const e = K.emblema, eg = new THREE.Group(), aro = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.1, .35, 48).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#dfe6f0', metalness: .9, roughness: .2, envMap: K.env })), face = new THREE.Mesh(new THREE.CircleGeometry(2.95, 48), new THREE.MeshBasicMaterial({ map: tx, transparent: true, toneMapped: false })); face.position.z = .2; eg.add(aro, face); eg.position.set(e.x, e.y, e.z); eg.rotation.y = e.ry; g.add(eg);
+    for (const e of K.emblemas) { const p = placa(e.lado, { env: K.env }); p.position.set(e.x, e.y, e.z); p.rotation.y = e.ry; g.add(p); }   // logo nas torres
+    { const [x, z] = TOTEM, o = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.95, .5), new THREE.MeshStandardMaterial({ color: OFF, roughness: .5, envMap: K.env, envMapIntensity: .4, emissive: OFF, emissiveIntensity: noite ? .35 : 0 })), im = imagem('krbc_horizontal_escuro.svg', 5.9, 5.9 * 112 / 399); b.castShadow = true; b.raycast = () => {}; b.position.y = 1.2; im.position.set(0, 1.2, .26); o.add(b, im); o.position.set(x, .1, z); g.add(o); }   // totem da praça
     // alvos invisíveis de toque: um por sala, e a torre
     const inv = new THREE.MeshBasicMaterial({ visible: false }); for (const [k, s] of Object.entries(SALAS)) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(s.g.pts.map(p => new THREE.Vector2(p[0], -p[1]))), { depth: s.alt + .7, bevelEnabled: false }).rotateX(-Math.PI / 2), inv); m.userData.krbcSala = k; g.add(m); clickables.push(m); alvos[k] = m; }
     const t = new THREE.Mesh(new THREE.CylinderGeometry(19, 19, 40, 12).translate(0, 20, 0), inv); t.userData.krbcTorre = true; g.add(t); clickables.push(t);
@@ -32,7 +33,9 @@ export function criarKRBC(d) {
   const retrato = () => innerWidth < innerHeight;
   const vistaGeral = (t = 1.4) => retrato() ? flyTo(new THREE.Vector3(6, 138, 196), new THREE.Vector3(4, 0, 16), t) : flyTo(new THREE.Vector3(4, 88, 158), new THREE.Vector3(4, 9, 15), t);
   const vistaQuadra = () => { const [x, z] = QUADRA.c; flyTo(new THREE.Vector3(x - 7, retrato() ? 34 : 17, z + (retrato() ? 34 : 25)), new THREE.Vector3(x, 0, z), 1.2); };
-  function vistaSala(k) { const s = SALAS[k], a = s.g.eixo(.2), t = s.g.dir(.2), e = s.R / 8.2, D = (retrato() ? 19 : 17.5) * e, H = (retrato() ? 29 : 17.5) * e, f = retrato() ? 1.5 : 3.6; flyTo(new THREE.Vector3(a[0] + t[0] * D, H, a[1] + t[1] * D), new THREE.Vector3(a[0] - t[0] * f * e, .6, a[1] - t[1] * f * e), 1.3); }
+  // escritório do Kaio: câmera mais baixa, com a parede de telas logo abaixo dos botões do topo
+  function vistaKaio() { const { g: G } = SALAS.kaio, a = G.eixo(0), t = G.dir(0), q = retrato(), x = q ? 22 : 18.5, y = q ? 27 : 13, alto = q ? .3 : .5, h = Math.tan(camera.fov * Math.PI / 360), inc = Math.atan((y - 4.9) / (x + 8)) + Math.atan(h * alto), D = 24; flyTo(new THREE.Vector3(a[0] + t[0] * x, y, a[1] + t[1] * x), new THREE.Vector3(a[0] + t[0] * (x - Math.cos(inc) * D), y - Math.sin(inc) * D, a[1] + t[1] * (x - Math.cos(inc) * D)), 1.3); }
+  function vistaSala(k) { if (k === 'kaio') return vistaKaio(); const s = SALAS[k], a = s.g.eixo(.2), t = s.g.dir(.2), e = s.R / 8.2, D = (retrato() ? 19 : 17.5) * e, H = (retrato() ? 29 : 17.5) * e, f = retrato() ? 1.5 : 3.6; flyTo(new THREE.Vector3(a[0] + t[0] * D, H, a[1] + t[1] * D), new THREE.Vector3(a[0] - t[0] * f * e, .6, a[1] - t[1] * f * e), 1.3); }
 
   /* ---- salas ---- */
   const barra = document.createElement('div'); barra.id = 'krbcBar'; barra.className = 'hud glass'; barra.style.display = 'none'; document.body.appendChild(barra);
@@ -41,16 +44,16 @@ export function criarKRBC(d) {
   for (const [k, n] of LUGARES) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = n; b.onclick = () => { d.fecharFolha(); if (k === 'geral') { sair(); d.soltar(); vistaGeral(1.2); } else if (k === 'quadra') { sair(); d.soltar(); const P = d.player(), p = noMundo(-15, 5); d.levanta(P); P.path = []; P.state = 'idle'; P.x = p.x; P.z = p.z; vistaQuadra(); } else entrar(k); marca(k); }; chips.appendChild(b); }
   const marca = k => chips.querySelectorAll('button').forEach(b => { const on = b.dataset.k === k; b.classList.toggle('on', on); if (on) chips.scrollTo?.({ left: b.offsetLeft - chips.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
   const acao = k => ACOES()[k] || d.acoes[k];
-  function mostra(k) { if (!abertas[k]) { abertas[k] = montarSala(k, { mats: K.mats, emblema: K.tx }); g.add(abertas[k].g); } abertas[k].g.visible = true; K.salas[k].casca.visible = false; alvos[k].visible = false; }
+  function mostra(k) { if (!abertas[k]) { abertas[k] = montarSala(k, { mats: K.mats, env: K.env }); g.add(abertas[k].g); } abertas[k].g.visible = true; K.salas[k].casca.visible = false; alvos[k].visible = false; }
   function esconde(k) { if (abertas[k]) abertas[k].g.visible = false; K.salas[k].casca.visible = true; alvos[k].visible = true; }
   function entrar(k) {
     if (!K || !SALAS[k]) return; if (sala === k) { vistaSala(k); return; } if (sala) esconde(sala);
     jogando = false; sala = k; mostra(k); d.soltar(); const s = SALAS[k], P = d.player(); d.levanta(P); P.path = []; P.state = 'idle'; P.x = s.dentro[0]; P.z = s.dentro[1]; P.m.g.rotation.y = Math.atan2(-s.nPorta[0], -s.nPorta[1]);
     barra.innerHTML = ''; const n = document.createElement('b'); n.textContent = `${s.emo} ${s.nome}`; barra.appendChild(n); const bt = (t, f, c) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.className = c || ''; b.onclick = f; barra.appendChild(b); };
-    if (s.botao && acao(k)) bt(s.botao, () => acao(k)()); bt('Sair', () => { sair(); vistaGeral(1.2); marca('geral'); }, 'ghost'); barra.style.display = ''; marca(k); vistaSala(k); d.sombra();
+    if (s.botao && acao(k)) bt(s.botao, () => acao(k)()); bt('Sair', () => { sair(); vistaGeral(1.2); marca('geral'); }, 'ghost'); barra.style.display = ''; marca(k); vistaSala(k); d.sombra(); telas = 0;
   }
   function sair() { if (!sala) return; const s = SALAS[sala], P = d.player(); esconde(sala); sala = null; P.path = []; P.state = 'idle'; P.x = s.fora[0]; P.z = s.fora[1]; barra.style.display = 'none'; d.sombra(); }
-  window.addEventListener('krbc:metas', e => { window.KRBC_METAS = e.detail; abertas.metas?.atualiza?.(e.detail); });
+  window.addEventListener('krbc:metas', e => { window.KRBC_METAS = e.detail; abertas.metas?.atualiza?.(e.detail); telas = 0; });
   window.addEventListener('krbc:entrar', e => ativo && entrar(e.detail));
 
   /* ---- rótulos ---- */
@@ -105,16 +108,16 @@ export function criarKRBC(d) {
     preparaBots(l) { zeraPostos(); l.forEach(b => { b.casa = posto(b); b.pess = true; b.free = true; b.o = true; b.f = 0; const p = b.casa.tenis ? noMundo(11.3, 0) : b.casa; b.x = p.x; b.z = p.z; if (b.casa.tenis) { b.speed = 4.4; d.racket(b, '#a6cf4a'); } b.m.g.rotation.y = Math.random() * 6; b.timer = 8 + Math.random() * 20; }); },
     vive,
     visivel(a) { return a.npc || !a.casa || !a.casa.k || sala === a.casa.k || !emSala(a); },   // dentro de prédio fechado não precisa desenhar
-    abrirMundo() { montar(); ativo = true; g.visible = true; luz(true); chips.style.display = ''; marca('geral'); const P = d.player(); P.x = 6; P.z = 22.4; vistaGeral(); },
+    abrirMundo() { montar(); ativo = true; g.visible = true; luz(true); chips.style.display = ''; marca('geral'); const P = d.player(); P.x = 12; P.z = 24; vistaGeral(); },
     fecharMundo() { if (sala) sair(); paraTenis(); ativo = false; g.visible = false; luz(false); chips.style.display = 'none'; rot.forEach(r => r.el.style.display = 'none'); },
     toque(ud) { if (ud.krbcSala) { entrar(ud.krbcSala); return true; } if (ud.krbcTorre) { d.abrirEquipe(); return true; } return false; },
     acaoPerto(P) {
       if (jogando) return { t: 'Parar de jogar', fn: paraTenis };
-      if (sala) { const s = SALAS[sala]; if (Math.hypot(P.x - s.dentro[0], P.z - s.dentro[1]) < 1.6 && P.manual) return { t: 'Sair da sala', fn: () => { sair(); d.seguir(); } }; return null; }
+      if (sala) { const s = SALAS[sala]; if (Math.hypot(P.x - s.dentro[0], P.z - s.dentro[1]) < 1.6 && P.manual) return { t: 'Sair da sala', fn: () => { sair(); marca('geral'); d.seguir(); } }; return null; }
       for (const [k, s] of Object.entries(SALAS)) if (Math.hypot(P.x - s.fora[0], P.z - s.fora[1]) < 3.2) return { t: 'Entrar · ' + s.nome, fn: () => entrar(k) };
       const q = naQuadra(P); if (Math.abs(q.u) < 17 && Math.abs(q.v) < 9) return { t: 'Jogar tênis', fn: jogaTenis }; return null;
     },
-    passo(dt, place) { if (!ativo || !K) return; T += dt; K.passo(T); if (sala) abertas[sala].passo?.(T); tenis(dt); const longe = camera.position.y > 16; rot.forEach(r => place(r.el, r.pos, !sala && (r.k || longe && !(retrato() && camera.position.y > 60)) && !tampado(r.pos))); },
+    passo(dt, place) { if (!ativo || !K) return; T += dt; K.passo(T); if (sala) abertas[sala].passo?.(T); if (sala === 'kaio' && T > telas) { telas = T + 20; abertas.kaio.atualiza(d.dados?.()); } tenis(dt); const longe = camera.position.y > 16; rot.forEach(r => place(r.el, r.pos, !sala && (r.k || longe && !(retrato() && camera.position.y > 60)) && !tampado(r.pos))); },
     dbg: { info: () => renderer.info.render, abertas, SALAS },
   };
 }

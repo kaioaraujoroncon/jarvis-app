@@ -4,6 +4,7 @@ import { Molde, mtx, tampa, parede, folga, tubo, caixa, cil, rnd } from './kit.j
 import { SALAS } from './planta.js';
 import { tela, tex } from './materiais.js';
 import { carro } from './predio.js';
+import { kaio, esportivo } from './escritorio.js';
 
 const PI = Math.PI, B = '#ffffff', V3 = (x, y, z) => new THREE.Vector3(x, y, z), OURO = '#e3b341', AZUL = '#1f5fd6', PRATA = '#d5dce6', VERM = '#d5202b', NAVY = '#0f1d3d', MAD = '#8a5a35';
 const FONTE = '"Plus Jakarta Sans",system-ui,sans-serif';
@@ -17,10 +18,10 @@ function base(k) {
   return { s, k, m, P, extras, at, F, kit };
 }
 // tela com desenho próprio
-function painel(R, M0, w, h, x, y, z, desenha, { ry = 0, px = 512, transp = false, rx = 0 } = {}) { const c = tela(px, Math.round(px * h / w), desenha), t = tex(c, { an: 4 }), q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: transp, toneMapped: false, side: transp ? THREE.DoubleSide : THREE.FrontSide, depthWrite: !transp })); q.applyMatrix4(M0.clone().multiply(mtx(x, y, z, ry, rx))); q.raycast = () => {}; R.extras.add(q); return { q, c, t }; }
-const texto = (g, t, x, y, px, cor = '#fff', al = 'center', p = 800) => { g.font = `${p} ${px}px ${FONTE}`; g.fillStyle = cor; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(t, x, y); };
+export function painel(R, M0, w, h, x, y, z, desenha, { ry = 0, px = 512, transp = false, rx = 0 } = {}) { const c = tela(px, Math.round(px * h / w), desenha), t = tex(c, { an: 4 }), q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: transp, toneMapped: false, side: transp ? THREE.DoubleSide : THREE.FrontSide, depthWrite: !transp })); q.applyMatrix4(M0.clone().multiply(mtx(x, y, z, ry, rx))); q.raycast = () => {}; R.extras.add(q); return { q, c, t }; }
+export const texto = (g, t, x, y, px, cor = '#fff', al = 'center', p = 800) => { g.font = `${p} ${px}px ${FONTE}`; g.fillStyle = cor; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(t, x, y); };
 const piso = (R, mat, cor, orla = '#c9d0d9') => { R.m.add('branco', tampa(R.P, .19), orla); R.m.add(mat, tampa(folga(R.P, -.5), .21, 1), cor); };
-const parapeito = (R, h = 1.15) => { R.m.add('vidroClaro', parede(R.P, .2, h, { suave: true })); R.m.add('metal', tubo([...R.P, R.P[0]].map(p => V3(p[0], h, p[1])), .06, 5, R.P.length), '#eef3f9'); };
+export const parapeito = (R, h = 1.15) => { R.m.add('vidroClaro', parede(R.P, .2, h, { suave: true })); R.m.add('metal', tubo([...R.P, R.P[0]].map(p => V3(p[0], h, p[1])), .06, 5, R.P.length), '#eef3f9'); };
 function planta(K, x, z, e = 1) { K.ci(.32 * e, .24 * e, .55 * e, x, .28 * e, z, B, 'branco'); for (let i = 0; i < 9; i++) K.g(new THREE.SphereGeometry(.5 * e, 7, 5), i % 2 ? '#3f9d46' : '#5bbd55', 'folha', x + Math.cos(i * 2.4) * .28 * e, (.85 + i * .1) * e, z + Math.sin(i * 2.4) * .28 * e, i, .5, 0, [.28, 1, .5]); }
 function cadeira(K, x, z, ry, cor = '#1b2233') { const c = Math.cos(ry), s = Math.sin(ry), q = (a, b) => [x + a * c + b * s, z - a * s + b * c]; K.ci(.05, .05, .4, x, .25, z, PRATA, 'metal', 8); K.ci(.32, .34, .05, x, .05, z, PRATA, 'metal', 10); K.cx(.62, .12, .6, x, .5, z, cor, 'tinta', ry); const [bx, bz] = q(0, -.3); K.cx(.6, .85, .12, bx, .98, bz, cor, 'tinta', ry, -.12); }
 function sofa(K, x, z, w, ry, cor = AZUL) { const c = Math.cos(ry), s = Math.sin(ry), q = (a, b) => [x + a * c + b * s, z - a * s + b * c]; K.cx(w, .42, .95, x, .27, z, cor, 'tinta', ry); let [a, b] = q(0, -.42); K.cx(w, .55, .24, a, .72, b, cor, 'tinta', ry); for (const e of [-1, 1]) { [a, b] = q(e * (w / 2 - .1), 0); K.cx(.22, .7, .95, a, .42, b, cor, 'tinta', ry); } for (let i = 0; i < Math.round(w / 1); i++) { [a, b] = q(-w / 2 + .6 + i * ((w - 1.2) / Math.max(1, Math.round(w) - 1)), -.22); K.cx(.45, .4, .16, a, .72, b, i % 2 ? OURO : B, 'tinta', ry, -.25); } }
@@ -55,24 +56,6 @@ function hud(g, w, h, i) { const c = '#58e4ff'; const gr = g.createLinearGradien
   else if (i % 3 === 1) { g.beginPath(); g.moveTo(30, h * .7); for (let x = 30; x < w - 30; x += 8) g.lineTo(x, h * .55 - Math.sin(x * .02 + i) * 50 - Math.sin(x * .07) * 22); g.lineWidth = 5; g.stroke(); for (let j = 0; j < 11; j++) { g.fillStyle = j % 4 ? 'rgba(47,141,255,.8)' : '#ff5a4d'; const q = 24 + (j * 37 % 70); g.fillRect(40 + j * 40, h - 30 - q, 22, q); } }
   else { for (let j = 0; j < 26; j++) { const x = 50 + (j * 97 % (w - 100)), y = 50 + (j * 61 % (h - 100)), x2 = 50 + ((j + 3) * 97 % (w - 100)), y2 = 50 + ((j + 3) * 61 % (h - 100)); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); g.fillStyle = j % 5 ? c : '#ffd76a'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); } } }
 
-/* ---------- Sala do Kaio ---------- */
-function kaio(R) {
-  const { F, kit } = R, K = kit(F(.05, 0)); piso(R, 'tinta', '#a06b41'); for (let i = -6; i < 7; i++) { const q = kit(F(.4, i * .75)); q.cx(R.s.g.L * .7, .01, .02, 0, .02, 0, '#80532f'); }
-  const MD = F(.09, 0).scale(new THREE.Vector3(1.3, 1.3, 1.3)), D = kit(MD);
-  D.ci(4.4, 4.4, .03, 0, .03, 0, '#17408f', 'tinta', 48); D.ci(3.9, 3.9, .034, 0, .032, 0, '#1f5fd6', 'tinta', 48); D.g(new THREE.TorusGeometry(4.15, .05, 4, 60).rotateX(PI / 2), OURO, 'metal', 0, .05, 0);
-  // mesa em curva, três telas, cadeira
-  for (let i = -3; i <= 3; i++) { const a = PI + i * .26, x = 5.2 + Math.cos(a) * 4.4, z = Math.sin(a) * 4.4; D.cx(1.15, .1, 1.24, x, .98, z, '#5b3820', 'tinta', -a); D.cx(1.17, .03, 1.24, x, .91, z, OURO, 'metal', -a); if (Math.abs(i) !== 1) D.cx(.12, .9, 1, x + .1, .45, z, NAVY, 'metal', -a); }
-  for (const [z, r] of [[-1.3, .4], [0, 0], [1.3, -.4]]) { const x = .85 + Math.abs(z) * .32; painel(R, MD, 1.25, .72, x - .04, 1.62, z, (g, w, h) => hud(g, w, h, z ? (z > 0 ? 1 : 2) : 4), { ry: -PI / 2 + r, px: 320 }); D.cx(1.32, .78, .05, x, 1.62, z, '#11182a', 'metal', PI / 2 + r); D.cx(.08, .3, .08, x + .03, 1.15, z, PRATA, 'metal'); }
-  cadeira(D, -.9, 0, PI / 2, '#14161d'); D.cx(.3, .06, .2, .3, 1.06, 1.9, VERM); D.ci(.06, .05, .14, .25, 1.1, -1.7, B, 'branco', 12); for (const z of [-1, 1]) cadeira(D, 3.4, z, -PI / 2, AZUL);
-  // parede do emblema, atrás da mesa
-  const fx = -R.s.R + 1.2; K.cx(.3, 4, 7, fx, 2, 0, NAVY, 'branco'); for (let i = -3; i <= 3; i++) K.cx(.1, 4, .06, fx + .17, 2, i, OURO, 'metal'); const p = new THREE.Mesh(new THREE.CircleGeometry(1.35, 48), new THREE.MeshBasicMaterial({ map: R.emblema, transparent: true, toneMapped: false })); p.applyMatrix4(F(.05, 0).clone().multiply(mtx(fx + .26, 2.4, 0, PI / 2))); p.raycast = () => {}; R.extras.add(p); K.ci(1.5, 1.5, .08, fx + .2, 2.4, 0, PRATA, 'metal', 48, 0, PI / 2);
-  for (const z of [-3, 3]) { planta(K, fx + 1, z * 1.12, 1.5); } for (const e of [-1, 1]) for (let j = 0; j < 3; j++) { K.cx(.5, .06, 1.6, fx + .4, 1 + j * .8, e * 2.55, MAD); for (let i = 0; i < 6; i++) K.cx(.3, .34 + (i * 7 % 3) * .06, .13, fx + .4, 1.22 + j * .8, e * 2.55 - .6 + i * .2, [AZUL, VERM, OURO, '#e8ecf2', '#2f7d4c', NAVY][(i + j) % 6]); }
-  // estar: sofá, mesa, TV, e vitrine de troféus
-  const S = kit(F(.54, 0), 1.25); S.cx(5.4, .03, 4.6, 0, .03, 0, '#e8ecf3'); sofa(S, 0, -2, 3.6, 0); sofa(S, -2.4, .3, 2, PI / 2, '#e9edf4'); S.ci(.95, .95, .07, .2, .5, .3, '#eaf3fb', 'metal', 32); S.ci(.12, .4, .46, .2, .24, .3, OURO, 'metal'); S.g(new THREE.IcosahedronGeometry(.18, 1), '#3f9d46', 'folha', .2, .7, .3); planta(S, 3, -2, 1.3);
-  const Z = kit(F(.8, 0)); Z.cx(.4, 1, 2.2, 0, .5, 0, '#f0f3f7', 'branco'); painel(R, F(.8, 0), 2.6, 1.5, -.3, 2, 0, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0c2a66'); gr.addColorStop(1, '#2f7bff'); g.fillStyle = gr; g.fillRect(0, 0, w, h); texto(g, 'KRBC', w / 2, h * .42, 130); texto(g, '2027', w / 2, h * .76, 54, '#ffd76a'); }, { ry: -PI / 2 }); Z.cx(.08, 1.62, 2.72, -.22, 2, 0, '#10141d', 'metal');
-  parapeito(R); return {};
-}
-
 /* ---------- Sala de Metas 2027 ---------- */
 function metas(R) {
   const { F, kit } = R, K = kit(F(.04, 0)); piso(R, 'tinta', '#e9edf3'); K.ci(5.2, 5.2, .02, 0, .02, 0, AZUL, 'tinta', 56); K.ci(5, 5, .024, 0, .022, 0, '#f4f7fb', 'tinta', 56); for (const [r, c] of [[3.4, VERM], [2.5, '#f4f7fb'], [1.6, VERM]]) K.ci(r, r, .03 + (3.5 - r) * .004, 0, .022, 0, c, 'tinta', 48);
@@ -94,7 +77,7 @@ function metas(R) {
 }
 
 /* ---------- Sala dos Relógios ---------- */
-function relogio(K, x, y, z, cx, aro, e = 1) { K.ci(.13 * e, .13 * e, .05 * e, x, y + .03 * e, z, aro, 'metal', 20); K.ci(.105 * e, .105 * e, .052 * e, x, y + .032 * e, z, cx, 'tinta', 20); K.cx(.012 * e, .008, .08 * e, x, y + .062 * e, z - .03 * e, B, 'branco'); K.cx(.06 * e, .008, .012 * e, x + .025 * e, y + .062 * e, z, B, 'branco'); for (const s of [-1, 1]) K.cx(.13 * e, .03 * e, .2 * e, x, y + .02 * e, z + s * .21 * e, aro, 'metal'); }
+export function relogio(K, x, y, z, cx, aro, e = 1) { K.ci(.13 * e, .13 * e, .05 * e, x, y + .03 * e, z, aro, 'metal', 20); K.ci(.105 * e, .105 * e, .052 * e, x, y + .032 * e, z, cx, 'tinta', 20); K.cx(.012 * e, .008, .08 * e, x, y + .062 * e, z - .03 * e, B, 'branco'); K.cx(.06 * e, .008, .012 * e, x + .025 * e, y + .062 * e, z, B, 'branco'); for (const s of [-1, 1]) K.cx(.13 * e, .03 * e, .2 * e, x, y + .02 * e, z + s * .21 * e, aro, 'metal'); }
 function relogios(R) {
   const { F, kit, s } = R, K = kit(F(.04, 0)); piso(R, 'tinta', '#1b2942', '#d9dfe8'); K.ci(4.8, 4.8, .02, 0, .02, 0, '#24407a', 'tinta', 48); K.g(new THREE.TorusGeometry(4.8, .05, 4, 60).rotateX(PI / 2), OURO, 'metal', 0, .04, 0);
   const cores = ['#0f3fa8', '#0b0f18', '#f2f4f7', '#1f7a4c', '#8f1420', '#5a6a86'], aros = [PRATA, OURO, '#e8edf4', '#caa08a'];
@@ -126,17 +109,17 @@ function estoque(R) {
 
 /* ---------- Garagem ---------- */
 function garagem(R) {
-  const { m, F, kit } = R; piso(R, 'tinta', '#4a5568', '#e4e8ee'); [[.0, '#d5202b', 0], [.2, '#1f5fd6', 0], [.4, '#f0f3f7', 1], [.6, '#e3b341', 0], [.8, '#11151e', 1]].forEach(([t, c, tp], i) => { const w = R.s.g.larg(t) * .1, q = kit(F(t, 0)); carro(m, F(t, w, PI / 2 + .12), c, tp); for (const x of [-2.4, 2.4]) q.cx(.1, .02, 6.6 - i * .4, x, .03, 0, B, 'branco'); });
+  const { m, F, kit } = R; piso(R, 'tinta', '#4a5568', '#e4e8ee'); [[.0, '#d5202b', 0], [.2, '#1f5fd6', 0], [.4, '#f0f3f7', 1], [.6, '#e3b341', 0], [.8, '#11151e', 1]].forEach(([t, c, tp], i) => { const w = R.s.g.larg(t) * .1, q = kit(F(t, 0)); tp ? carro(m, F(t, w, PI / 2 + .12), c, tp) : esportivo(m, F(t, w, PI / 2 + .12), c); for (const x of [-2.4, 2.4]) q.cx(.1, .02, 6.6 - i * .4, x, .03, 0, B, 'branco'); });
   const K = kit(F(-.02, 0)); K.ci(3.4, 3.4, .1, 0, .05, 0, '#e9edf3', 'branco', 40); K.g(new THREE.TorusGeometry(3.4, .05, 4, 48).rotateX(PI / 2), '#4fb8ff', 'luzSala', 0, .1, 0);
   for (let i = 0; i < 6; i++) { const q = kit(F(.1 + i * .13, -R.s.lado * (R.s.g.larg(.1 + i * .13) - .7))); q.cx(1.8, 1, .5, 0, .5, 0, i % 2 ? '#d5202b' : '#1b2942', 'metal'); q.cx(1.85, .06, .55, 0, 1.03, 0, PRATA, 'metal'); for (let j = 0; j < 3; j++) q.cx(1.5, .03, .02, 0, .3 + j * .25, .26, OURO, 'metal'); }
   parapeito(R); return {};
 }
 
 const MONTA = { jarvis, kaio, metas, relogios, estoque, garagem };
-export function montarSala(k, { mats, emblema }) {
-  const R = base(k); R.mats = mats; R.emblema = emblema; const r = MONTA[k](R) || {}, g = new THREE.Group(); R.m.fim(mats, g); g.add(R.extras);
+export function montarSala(k, { mats, env }) {
+  const R = base(k); R.mats = mats; R.env = env; const r = MONTA[k](R) || {}, g = new THREE.Group(); R.m.fim(mats, g); g.add(R.extras);
   const luz = new THREE.PointLight(k === 'jarvis' ? '#7fd8ff' : '#fff1d6', k === 'jarvis' ? 60 : 45, 30, 1.6), p = R.at(.12, 0); luz.position.set(p[0], 6, p[1]); g.add(luz);
   return { g, ...r };
 }
 // lugares dos agentes dentro da sala
-export function postosDe(k) { const R = base(k); return ({ jarvis: [[.33, 0], [.3, 3.4], [.3, -3.4]], kaio: [[.36, 2.6], [.36, -2.6]], metas: [[.24, 1.2], [.24, -1.2], [.36, 0]], relogios: [[.3, 2.2], [.3, -2.2]], estoque: [[.33, 1.6], [.33, -1.6]], garagem: [[.5, 3.2]] })[k].map(([t, l]) => { const p = R.at(t, l); return { x: p[0], z: p[1] }; }); }
+export function postosDe(k) { const R = base(k); return ({ jarvis: [[.33, 0], [.3, 3.4], [.3, -3.4]], kaio: [[.2, 4.2], [.55, 1.6]], metas: [[.24, 1.2], [.24, -1.2], [.36, 0]], relogios: [[.3, 2.2], [.3, -2.2]], estoque: [[.33, 1.6], [.33, -1.6]], garagem: [[.5, 3.2]] })[k].map(([t, l]) => { const p = R.at(t, l); return { x: p[0], z: p[1] }; }); }

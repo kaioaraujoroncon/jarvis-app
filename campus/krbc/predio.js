@@ -15,7 +15,7 @@ const poli = (x, z, L) => L.map(([a, r]) => [x + Math.cos(a * PI / 180) * r, z +
 const TORRES = [
   { P: poli(-10, -7, [[-125, 7.6], [-60, 7.4], [8, 7.4], [62, 7.6], [150, 8]]), h: 50, inc: [.14, -.16], mat: 'torre' },
   { P: poli(-14.2, .4, [[-140, 5], [-50, 6], [40, 6.4], [120, 5.2]]), h: 38, inc: [.12, -.14], mat: 'torre' },                        // ombro da torre 1
-  { P: poli(1.6, 7, [[-120, 7.2], [-35, 7.6], [25, 7.4], [85, 6.4], [165, 7.6]]), h: 34.5, inc: [-.2, -.16], mat: 'torre', k: true },
+  { P: poli(1.6, 7, [[-120, 7.2], [-35, 7.6], [25, 7.4], [85, 6.4], [165, 7.6]]), h: 34.5, inc: [-.2, -.16], mat: 'torre' },
   { P: poli(-7.6, 9.4, [[-150, 6.2], [-60, 6.4], [30, 6], [92, 5.4]]), h: 28.5, inc: [-.16, -.14], mat: 'torre' },                         // ombro da torre 2
   { P: poli(4, -11, [[-135, 7.2], [-55, 7.4], [35, 7], [130, 7.2]]), h: 40.5, inc: [-.08, -.16], mat: 'torre' },
   { P: poli(13.6, .4, [[-130, 7.8], [-48, 8.2], [38, 8], [100, 6.9], [168, 7]]), h: 44, inc: [.03, .02], mat: 'torreEsc', solta: true },
@@ -149,7 +149,7 @@ function arvores(mats, mobile) {
 function postes(m) { const vist = []; for (const [L, w] of [CALCADA, RUA_LESTE, ...PASSEIOS]) curva(L, 26).forEach((p, i) => { if (i % 2 || Math.hypot(...p) > 87 || vist.some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 6)) return; const x = p[0] + w / 2 + .5, z = p[1]; if (ocupado(x, z, .6) || distQuadra(x, z) < 1) return; vist.push(p); m.add('metal', cil(.05, .07, 2.6, 6), '#d5dce6', mtx(x, 1.3, z)); m.add('luz', new THREE.SphereGeometry(.2, 8, 6), '#ffe9b8', mtx(x, 2.7, z)); });
   for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * PI; m.add('luz', cil(.16, .16, .05, 10), '#bfe0ff', mtx(Math.cos(a) * 21.4, .13, Math.sin(a) * 21.4)); }
   // canteiros da praça: grama, flores azuis e vermelhas, bancos
-  for (const [x, z, r] of [[-12, 37.5, 1.5], [12, 41, 1.5], [21.5, -11, 1.8], [-20, -15, 2], [19, 24.5, 2.4], [-8, 51, 1.6]]) { m.add('branco', cil(r, r + .1, .5, 28), B, mtx(x, .3, z)); m.add('grama', tampa(Array.from({ length: 24 }, (_, i) => [x + Math.cos(i / 24 * 2 * PI) * (r - .25), z + Math.sin(i / 24 * 2 * PI) * (r - .25)]), .57)); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = (r - .6) * Math.sqrt(i / 9); m.add('folha', new THREE.IcosahedronGeometry(.32, 1), ['#2f6fe4', '#e3423b', '#f0b429', '#ffffff'][i % 4], mtx(x + Math.cos(a) * q, .75, z + Math.sin(a) * q)); } }
+  for (const [x, z, r] of [[-12, 37.5, 1.5], [21.5, -11, 1.8], [-20, -15, 2], [19, 24.5, 2.4], [-8, 51, 1.6]]) { m.add('branco', cil(r, r + .1, .5, 28), B, mtx(x, .3, z)); m.add('grama', tampa(Array.from({ length: 24 }, (_, i) => [x + Math.cos(i / 24 * 2 * PI) * (r - .25), z + Math.sin(i / 24 * 2 * PI) * (r - .25)]), .57)); for (let i = 0; i < 9; i++) { const a = i * 2.4, q = (r - .6) * Math.sqrt(i / 9); m.add('folha', new THREE.IcosahedronGeometry(.32, 1), ['#2f6fe4', '#e3423b', '#f0b429', '#ffffff'][i % 4], mtx(x + Math.cos(a) * q, .75, z + Math.sin(a) * q)); } }
 }
 
 export function montarPredio({ renderer, noite, mobile }) {
@@ -160,7 +160,8 @@ export function montarPredio({ renderer, noite, mobile }) {
   m = new Molde(); quadra(m); anexos(m); postes(m); [['#1f5fd6', -29, 71.2, 1.65], ['#d5202b', -20.8, 71.9, 1.65], ['#e9edf2', -12.6, 72.6, -1.5]].forEach(([c, x, z, r], i) => carro(m, mtx(x, .1, z, r), c, i === 2 ? 1 : 0)); m.fim(mats, g);
   for (const k of Object.keys(SALAS)) { salas[k] = gotaPredio(k, mats); g.add(salas[k].g); }
   g.add(arvores(mats, mobile));
-  const t = TORRES.find(t => t.k), a = t.P[3], b = t.P[4], c = cx(t.P), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; let nx = b[1] - a[1], nz = a[0] - b[0]; if (nx * (mx - c[0]) + nz * (mz - c[1]) < 0) { nx = -nx; nz = -nz; } const l = Math.hypot(nx, nz);
-  const emblema = { x: mx + nx / l * .5, y: 30, z: mz + nz / l * .5, ry: Math.atan2(nx, nz) };
-  return { g, mats, env, salas, emblema, passo: T => { mats.onda.offset.set(T * .012, T * .008); } };
+  // logo no alto de uma face: na torre da frente e na torre escura, à direita
+  const face = (T, i, y, lado) => { const a = T.P[i], b = T.P[(i + 1) % T.P.length], c = cx(T.P), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; let nx = b[1] - a[1], nz = a[0] - b[0]; if (nx * (x - c[0]) + nz * (z - c[1]) < 0) { nx = -nx; nz = -nz; } const l = Math.hypot(nx, nz); return { x: x + nx / l * .35, y, z: z + nz / l * .35, ry: Math.atan2(nx, nz), lado }; };
+  const emblemas = [face(TORRES[2], 2, 26.5, 6.4), face(TORRES[5], 1, 37, 8)];
+  return { g, mats, env, salas, emblemas, passo: T => { mats.onda.offset.set(T * .012, T * .008); } };
 }

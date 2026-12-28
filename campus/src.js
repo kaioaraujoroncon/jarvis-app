@@ -845,11 +845,11 @@ async function loadLive(){
   if(!OFFICES[office]) office=Object.keys(OFFICES).find(k=>OFFICES[k].kind==='escola')||Object.keys(OFFICES)[0];
 }
 function renderOfficeChips(){ const el=document.getElementById('offices'); el.innerHTML='';
-  for(const [id,o] of Object.entries(OFFICES)){ const b=document.createElement('button'); b.className=id===office?'on':''; if(o.kind==='escola'||id==='escola'){ const im=document.createElement('img'); im.src='logo.png'; im.alt=''; im.style.cssText='height:18px;vertical-align:-4px;margin-right:6px'; b.append(im); } b.append(o.nome);
+  for(const [id,o] of Object.entries(OFFICES)){ const b=document.createElement('button'); b.className=id===office?'on':''; if(o.kind==='escola'||id==='escola'){ const im=document.createElement('img'); im.src='logo.png'; im.alt=''; im.style.cssText='height:18px;vertical-align:-4px;margin-right:6px'; b.append(im); } b.append(o.kind==='pessoal'?'KRBC':o.nome);
     b.onclick=()=>{ if(id===office) return; closeSheet(); trocaMundo(id); }; el.append(b); }
   if(LIVE){ const cb=document.createElement('button'); cb.textContent='＋ Construir'; cb.onclick=()=>construirMenu(); el.append(cb); } }
 function trocaMundo(id){ const o=OFFICES[id]; let v=document.getElementById('worldFx'); if(!v){ v=document.createElement('div'); v.id='worldFx'; v.style.cssText='position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#fff;font:800 34px system-ui;letter-spacing:.12em;pointer-events:none;opacity:0;transition:opacity .35s;clip-path:circle(0% at 50% 50%)'; document.body.appendChild(v); }
-  v.style.background=o.kind==='pessoal'?'radial-gradient(circle,#1e3a8a,#0b1020)':'radial-gradient(circle,#166534,#0b1020)'; v.innerHTML=(o.kind==='pessoal'?'<img src="krbc_simbolo.png" alt="" style="width:96px;height:96px">':'')+'<div>'+o.placa+'</div><div style="font-size:13px;font-weight:600;letter-spacing:.2em;opacity:.8">'+(o.kind==='pessoal'?'MUNDO PESSOAL':'MUNDO PROSPERI')+'</div>';
+  v.style.background=o.kind==='pessoal'?'#0e0e10':'radial-gradient(circle,#166534,#0b1020)'; v.innerHTML=(o.kind==='pessoal'?'<img src="krbc_vertical_claro.svg" alt="KRBC · Kaio Roncon Business Company" style="width:min(70vw,340px)">':'')+(o.kind==='pessoal'?'':'<div>'+o.placa+'</div>')+'<div style="font-size:13px;font-weight:600;letter-spacing:.2em;opacity:.8">'+(o.kind==='pessoal'?'':'MUNDO PROSPERI')+'</div>';
   v.style.transition='clip-path .5s ease-in, opacity .35s'; v.style.opacity='1'; v.style.clipPath='circle(150% at 50% 50%)';
   setTimeout(()=>{ office=id; renderOfficeChips(); buildOffice(); },520);
   setTimeout(()=>{ v.style.transition='opacity .5s'; v.style.opacity='0'; },1100);
@@ -941,6 +941,7 @@ KRBC=criarKRBC({renderer,scene,world,camera,controls,flyTo,noite:night,mobile:MO
   player:()=>player,bots:()=>botAgents,spawn,racket,toast,fecharFolha:closeSheet,seguir:startFollow,sombra:()=>{ renderer.shadowMap.needsUpdate=true; },
   soltar:()=>{ follow=false; document.getElementById('fol').classList.remove('on'); }, levanta:p=>{ if(p.seat){ p.seat.who=null; p.seat=null; } p.sit=false; p.then=null; p.then2=null; },
   abrirEquipe:()=>document.querySelector('#tabs [data-t=bots]').click(),
+  dados:()=>({...(LIVE&&MD?MD.resumo():null),metas:window.KRBC_METAS,xp:LIVE?xp:0,nivel:LIVE?Math.floor(xp/100)+1:0}),
   acoes:{kaio:()=>openDesk(), jarvis:()=>{ const j=botAgents.find(b=>b.sala==='ia'); j?openBot(j,true):openJarvis(); }}});
 if(window.__dbg) Object.assign(window.__dbg,{camera,controls,KRBC,renderer,player:()=>player});
 buildOffice(); renderXP(); setTimeout(hideHint,7000); startLive(); if(/\/campus\//.test(location.pathname)) document.getElementById('sair').hidden=false;
