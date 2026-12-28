@@ -1,11 +1,18 @@
 # KRBC v5 · estilo Tencent Helix (Büro Ole Scheeren, Shenzhen)
-# Gera modelos/krbc_helix.glb (Y para cima, como o exportador do Blender) e krbc_helix_preview.png.
+# Gera modelos/krbc_helix.glb (Y para cima) e krbc_helix_preview.png.
 # Usa bpy em modo headless (pip install bpy). Rodar: python3 krbc_helix.py
-# Pegada da v4 mantida (raio ≈17 m, heliponto em y≈44.2) para o campus (campus/src.js) continuar encaixando.
+#
+# Convenção: os números deste arquivo são as coordenadas do campus (x, z do three.js; altura = y).
+# No Blender cada ponto (x, z) vira (x, -z). Assim a torre, o heliponto, a quadra e a garagem caem
+# nos lugares de krbc_planta.json / campus/src.js (KRBC_ZONAS, KRBC_FOOT, KRBC_QUADRA).
 import bpy, bmesh, math, os
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def P(x, z):
+    """Coordenada do campus (x, z) -> coordenada do Blender (x, y)."""
+    return (x, -z)
 
 def srgb(h):
     h = h.lstrip('#'); c = [int(h[i:i+2], 16)/255 for i in (0, 2, 4)]
@@ -23,15 +30,16 @@ def mat(nome, cor, metal=0.0, rough=0.5, emis=None, es=0.0):
     return m
 
 MAT = {
-    'vidro':   mat('vidro', '#4a6d92', .12, .22),        # vidro escuro facetado
-    'vidro2':  mat('vidro2', '#6b8aa8', .1, .25),
-    'branco':  mat('branco', '#f5f7fa', .05, .38),
-    'teal':    mat('teal', '#2bb3a3', .1, .2, emis='#2bb3a3', es=.15),
-    'verde':   mat('verde', '#3c9d4a', 0, .85),
-    'verde2':  mat('verde2', '#6cbf5a', 0, .8),
-    'cinza':   mat('cinza', '#cdd3da', .1, .5),
-    'agua':    mat('agua', '#1e88c7', .2, .04),
-    'navy':    mat('navy', '#0a1f5c', .3, .4),
+    'vidro':  mat('vidro', '#1f3550', .3, .15),                            # vidro escuro
+    'vidro2': mat('vidro2', '#2b4a6b', .3, .18),
+    'branco': mat('branco', '#f5f7fa', .05, .38),
+    'teal':   mat('teal', '#2bb3a3', .1, .2, emis='#2bb3a3', es=.25),
+    'verde':  mat('verde', '#3c9d4a', 0, .85),
+    'verde2': mat('verde2', '#6cbf5a', 0, .8),
+    'cinza':  mat('cinza', '#cdd3da', .1, .5),
+    'agua':   mat('agua', '#1e88c7', .2, .04),
+    'navy':   mat('navy', '#0a1f5c', .3, .4),
+    'quadra': mat('quadra', '#2563eb', 0, .6),
 }
 
 def apply(obj, m):
@@ -53,7 +61,7 @@ def poly_profile(nome, pts):
     sp = cu.splines.new('POLY'); sp.points.add(len(pts)-1)
     for i, (x, y) in enumerate(pts): sp.points[i].co = (x, y, 0, 1)
     sp.use_cyclic_u = True
-    return bpy.data.objects.new(nome, cu)
+    return link(bpy.data.objects.new(nome, cu))
 
 def sweep(nome, pts3, profile, m):
     cu = bpy.data.curves.new(nome, 'CURVE'); cu.dimensions = '3D'; cu.fill_mode = 'FULL'
@@ -71,104 +79,109 @@ def box(nome, size, loc, m, rot=(0, 0, 0)):
 
 def cylinder(nome, r, h, loc, m, verts=48):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=h, location=loc)
-    o = bpy.context.active_object; o.name = nome
-    return apply(o, m)
+    return apply(bpy.context.active_object, m)
 
-def ellipsoid(nome, sx, sy, sz, loc, m, seg=32, rings=16, keep_top=True):
+def dome(nome, sx, sy, sz, loc, m, seg=32, rings=16):
+    """Meia elipsoide para cima, com a base no plano z = loc[2]."""
     bpy.ops.mesh.primitive_uv_sphere_add(segments=seg, ring_count=rings, location=loc)
     o = bpy.context.active_object; o.name = nome; o.scale = (sx, sy, sz)
     bpy.ops.object.transform_apply(scale=True)
     bm = bmesh.new(); bm.from_mesh(o.data)
-    cut = [v for v in bm.verts]
-    plane_no = (0, 0, 1) if keep_top else (0, 0, -1)
-    # corta metade: mantém só a parte acima (ou abaixo) do centro
     bmesh.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:],
-                           plane_co=(0, 0, loc[2]), plane_no=plane_no,
-                           clear_outer=not keep_top, clear_inner=keep_top)
+                           plane_co=loc, plane_no=(0, 0, 1), clear_inner=False, clear_outer=True)
     bm.to_mesh(o.data); bm.free()
     return apply(o, m)
 
 # ---------- 1. Quatro torres de vidro que nascem juntas e giram até o topo ----------
-# (ângulo inicial, altura, espessura, material)
-TORRES = [
-    (40,  72.2, 'vidro'),
-    (130, 60.5, 'vidro2'),
-    (220, 66.0, 'vidro'),
-    (310, 50.0, 'vidro2'),
-]
-def caminho_torre(ang, h, tw=1.5, n=90):
+TORRES = [(40, 72.2, 'vidro'), (130, 60.5, 'vidro2'), (220, 66.0, 'vidro'), (310, 50.0, 'vidro2')]
+
+def caminho_torre(ang, h, tw, n=90):
     pts = []
     for i in range(n+1):
         s = i/n
-        rho = 1.2 + 5.2*(s**1.15)           # perto do centro na base, abre para o topo
-        th = math.radians(ang) + tw*s       # giro em espiral
-        pts.append((rho*math.cos(th), rho*math.sin(th), h*s))
+        rho = 1.4 + 6.4*(s**1.1)                    # base junta no centro, abre até o topo
+        th = math.radians(ang) + tw*s                # giro em espiral
+        x, z = rho*math.cos(th), rho*math.sin(th)
+        bx, by = P(x, z)
+        pts.append((bx, by, h*s))
     return pts
 
-# perfil facetado (16 lados, cantos alternados) = fachada com malha fina
+# perfil facetado (16 lados, cantos alternados): a fachada com malha fina
 prof_torre = poly_profile('perfil_torre', [
-    (2.5*math.cos(a)*(1.0 if k % 2 == 0 else .92), 1.9*math.sin(a)*(1.0 if k % 2 == 0 else .92))
+    (3.1*math.cos(a)*(1.0 if k % 2 == 0 else .93), 2.3*math.sin(a)*(1.0 if k % 2 == 0 else .93))
     for k, a in enumerate([2*math.pi*i/16 for i in range(16)])])
-bpy.context.collection.objects.link(prof_torre)
 
 for idx, (ang, h, mk) in enumerate(TORRES):
-    tw = 1.5 if idx % 2 == 0 else -1.2
-    sweep(f'torre{idx}', caminho_torre(ang, h, tw), prof_torre, MAT[mk])
-    # coroa branca recortada em ângulo no topo
-    tx, ty, _ = caminho_torre(ang, h, tw)[-1]
-    rot = (0.18, 0, math.radians(ang) + tw)
-    box(f'coroa{idx}', (5.2, 4.6, 1.0), (tx, ty, h+0.4), MAT['branco'], rot=rot)
-    # faixa branca de andar ao meio (linha horizontal da referência)
-    mx, my, _ = caminho_torre(ang, h, tw)[len(caminho_torre(ang, h, tw))//2]
-    box(f'faixa{idx}', (5.0, 4.4, .35), (mx, my, h*.5), MAT['branco'], rot=(0, 0, math.radians(ang)+tw*.5))
+    tw = 1.4 if idx % 2 == 0 else -1.1
+    path = caminho_torre(ang, h, tw)
+    sweep(f'torre{idx}', path, prof_torre, MAT[mk])
+    tx, ty, _ = path[-1]
+    box(f'coroa{idx}', (6.2, 5.2, 1.0), (tx, ty, h+0.4), MAT['branco'], rot=(0.18, 0, math.radians(ang)+tw))
+    mx, my, _ = path[len(path)//2]
+    box(f'faixa{idx}', (6.0, 5.0, .35), (mx, my, h*.5), MAT['branco'], rot=(0, 0, math.radians(ang)+tw*.5))
 
-# ---------- 2. Cinco asas em gota com teto branco e claraboia verde-água ----------
-ASAS = [(0, 12.5, 11.0), (72, 12.8, 12.5), (144, 12.0, 9.5), (216, 12.6, 11.5), (288, 12.3, 10.0)]
+# ---------- 2. Cinco asas em gota (r≈13.5) com teto branco inteiro e claraboia ----------
+ASAS = [(0, 13.5, 11.0), (72, 13.8, 12.5), (144, 13.0, 9.5), (216, 13.6, 11.5), (288, 13.2, 10.0)]
 for idx, (ang, r, h) in enumerate(ASAS):
-    x = r*math.cos(math.radians(ang)); y = r*math.sin(math.radians(ang))
-    ellipsoid(f'asa{idx}', 4.0, 2.8, h/2.0, (x, y, 0), MAT['cinza'], keep_top=True)
-    # corpo de vidro: a parte de cima da asa, com andares marcados por faixas brancas
-    ellipsoid(f'asaVidro{idx}', 3.85, 2.65, (h-1.0)/2.0, (x, y, 0.0), MAT['vidro2'], keep_top=True)
-    ellipsoid(f'asaTeto{idx}', 4.4, 3.1, 0.5, (x, y, h-0.3), MAT['branco'], keep_top=True)
-    ellipsoid(f'claraboia{idx}', 2.3, 1.4, 0.12, (x+.4, y-.2, h+0.18), MAT['teal'], keep_top=True)
-    # terraço em degraus: faixas brancas
-    for k, z in enumerate([2.5, 5.5]):
-        ellipsoid(f'degrau{idx}_{k}', 4.25 - .2*k, 2.95 - .2*k, .18, (x, y, z), MAT['branco'], keep_top=True)
+    bx, by = P(r*math.cos(math.radians(ang)), r*math.sin(math.radians(ang)))
+    dome(f'asa{idx}', 5.0, 3.5, h, (bx, by, 0), MAT['vidro2'])
+    dome(f'asaTeto{idx}', 5.6, 4.1, 0.9, (bx, by, h-0.2), MAT['branco'])
+    dome(f'claraboia{idx}', 2.6, 1.6, 0.15, (bx+.5, by, h+0.6), MAT['teal'])
+    for k, zd in enumerate([2.5, 5.5]):
+        dome(f'degrau{idx}_{k}', 5.2-.3*k, 3.7-.3*k, .2, (bx, by, zd), MAT['branco'])
 
-# ---------- 3. Praça: podium em degraus, gramado, caminhos curvos e espelho d'água ----------
+# ---------- 3. Praça: podium em degraus, caminhos curvos e espelho d'água ----------
 cylinder('podio1', 16.5, .9, (0, 0, .45), MAT['verde'], 64)
 cylinder('podio2', 12.0, .7, (0, 0, 1.25), MAT['verde2'], 64)
 cylinder('podio3', 8.2, .4, (0, 0, 1.75), MAT['verde'], 64)
-# espelho d'água com borda branca
-cylinder('agua', 3.6, .08, (-8.0, -7.5, 1.99), MAT['agua'], 48)
-cylinder('borda_agua', 3.9, .12, (-8.0, -7.5, 1.95), MAT['cinza'], 48)
-# caminhos curvos (faixas cinzas em espiral sobre o podium)
+ax, ay = P(-8.0, -7.5)
+cylinder('borda_agua', 3.9, .12, (ax, ay, 1.95), MAT['cinza'], 48)
+cylinder('agua', 3.6, .08, (ax, ay, 1.99), MAT['agua'], 48)
 for k, (r0, r1, a0) in enumerate([(8.8, 15.2, 0.2), (10.5, 15.0, 3.3)]):
     pts = []
     for i in range(61):
         s = i/60; r = r0 + (r1-r0)*s; th = a0 + 2.2*s
-        pts.append((r*math.cos(th), r*math.sin(th), 2.0))
-    prof_caminho = poly_profile(f'perfil_caminho{k}', [(-.35, -.06), (.35, -.06), (.35, .06), (-.35, .06)])
-    bpy.context.collection.objects.link(prof_caminho)
-    sweep(f'caminho{k}', pts, prof_caminho, MAT['cinza'])
+        px, py = P(r*math.cos(th), r*math.sin(th))
+        pts.append((px, py, 2.0))
+    sweep(f'caminho{k}', pts, poly_profile(f'perfil_caminho{k}', [(-.35, -.06), (.35, -.06), (.35, .06), (-.35, .06)]), MAT['cinza'])
 
-# ---------- 4. Heliponto em balanço, ligado à torre de 310° ----------
-deck_c = (11.6, -7.6, 44.2)
-box('heliponto', (8.0, 8.0, .6), deck_c, MAT['branco'])
-box('heliponto_h', (3.2, .5, .06), (deck_c[0], deck_c[1], deck_c[2]+.33), MAT['navy'])
-# viga que sai da torre (sai do centro da torre de 310°, no nível 44 m)
-x0, y0 = 4.0, -4.0; x1, y1 = deck_c[0]-3.0, deck_c[1]+2.0
-L = math.hypot(x1-x0, y1-y0)
-# garagem (carros) a oeste e sala de estoque/relógios ao sul, fora da torre e das asas
-box('garagem', (5.0, 6.0, 3.2), (-13.5, 0.0, 1.6), MAT['vidro2'])
-box('garagem_teto', (5.4, 6.4, .3), (-13.5, 0.0, 3.35), MAT['branco'])
-box('estoque_relogios', (4.5, 3.5, 2.8), (-4.0, -14.5, 1.4), MAT['navy'])
-box('viga', (L, 1.1, 1.1), ((x0+x1)/2, (y0+y1)/2, 43.8), MAT['vidro'], rot=(0, 0, math.atan2(y1-y0, x1-x0)))
+# ---------- 4. Heliponto em balanço, ligado à torre de 310°, no ponto da planta (18.0, -12.6) ----------
+hx, hy = P(18.0, -12.6)
+box('heliponto', (8.0, 8.0, .6), (hx, hy, 44.2), MAT['branco'])
+box('heliponto_h', (3.2, .5, .06), (hx, hy, 44.2+.33), MAT['navy'])
+x0, y0 = P(4.4, -4.4)                               # sai da torre de 310°, no nível 44 m
+x1, y1 = hx-3.0, hy+2.0                              # borda do deck
+box('viga', (math.hypot(x1-x0, y1-y0), 1.1, 1.1), ((x0+x1)/2, (y0+y1)/2, 43.8), MAT['vidro'],
+    rot=(0, 0, math.atan2(y1-y0, x1-x0)))
 
-# ---------- Exporta GLB ----------
+# ---------- 5. Quadra de tênis no lugar da planta (37.6, -13.7), girada -20° no campus ----------
+qx, qy = P(37.6, -13.7)
+RQ = math.radians(20)                                # -20° no campus = +20° no plano
+def rel(dx, dy):
+    return qx + dx*math.cos(RQ) - dy*math.sin(RQ), qy + dx*math.sin(RQ) + dy*math.cos(RQ)
+box('quadra_base', (23.8, 11.0, .08), (qx, qy, .04), MAT['quadra'], rot=(0, 0, RQ))
+for (w, d, dx, dy) in [(23.8, .1, 0, -5.5), (23.8, .1, 0, 5.5), (.1, 11, -11.9, 0), (.1, 11, 11.9, 0), (12.8, .1, 0, 0)]:
+    lx, ly = rel(dx, dy)
+    box('linha', (w, d, .02), (lx, ly, .1), MAT['branco'], rot=(0, 0, RQ))
+for dx in (-11.9, 11.9):
+    for dy in (-3.0, 3.0):
+        lx, ly = rel(dx, dy)
+        cylinder('poste', .08, 3.0, (lx, ly, 1.5), MAT['navy'], 8)
+
+# ---------- 6. Garagem (carros) no lugar da planta (8.3, 39.1) ----------
+gx, gy = P(8.3, 39.1)
+box('garagem', (12.0, 8.0, 4.2), (gx, gy, 2.1), MAT['vidro2'])
+box('garagem_teto', (12.6, 8.6, .3), (gx, gy, 4.3), MAT['branco'])
+box('garagem_portao', (4.0, .2, 3.4), (gx, gy-4.05, 1.7), MAT['navy'])
+
+# ---------- 7. Sala de estoque e relógios, ao sul da torre ----------
+sx, sy = P(-4.0, -14.5)
+box('estoque_relogios', (4.5, 3.5, 2.8), (sx, sy, 1.4), MAT['navy'])
+
+# ---------- Exporta GLB (Y para cima, sistema do campus) ----------
 bpy.ops.object.select_all(action='SELECT')
 glb = os.path.join(OUT, 'krbc_helix.glb')
 bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=False, export_yup=True, export_apply=True)
 mesh_objs = [o for o in bpy.context.scene.objects if o.type == 'MESH']
-faces = sum(len(o.data.polygons) for o in mesh_objs)
-print('GLB:', glb, os.path.getsize(glb), 'bytes;', len(mesh_objs), 'objetos;', faces, 'faces')
+print('GLB:', glb, os.path.getsize(glb), 'bytes;', len(mesh_objs), 'objetos;',
+      sum(len(o.data.polygons) for o in mesh_objs), 'faces')
