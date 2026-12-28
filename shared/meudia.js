@@ -99,7 +99,8 @@ export function criarMeuDia(sb, opts = {}) {
     for (const r of [ev, it, ta, tf, bs]) if (r.error) throw r.error;
     const mc = await sb.from('pendencia_marcas').select('item_id'); const marcados = new Set((mc.data || []).map((m) => m.item_id));
     D.userId = u.data?.user?.id || null;
-    D.ev = ev.data; D.itens = it.data.filter((x) => !marcados.has(x.id)); D.tarefas = ta.data; D.feitas = tf.data; D.bots = bs.data; D.esc = es.data || [];
+    const cabe = opts.filtroCal || (() => true);
+    D.ev = ev.data.filter(cabe); D.itens = it.data.filter((x) => !marcados.has(x.id)); D.tarefas = ta.data; D.feitas = tf.data; D.bots = bs.data; D.esc = es.data || [];
     D.reg = {};
     if (D.ev.length) { const r = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', D.ev.map((e) => e.id)); (r.data || []).forEach((x) => { D.reg[x.evento_id] = x; }); }
     D.atr = [];
@@ -110,7 +111,7 @@ export function criarMeuDia(sb, opts = {}) {
       if (lista.length) {
         const rg = await sb.from('agenda_registros').select('evento_id,feito,relato').in('evento_id', lista.map((e) => e.id));
         const mapa = {}; (rg.data || []).forEach((x) => { mapa[x.evento_id] = x; D.reg[x.evento_id] = x; });
-        D.atr = lista.filter((e) => !mapa[e.id]?.feito);
+        D.atr = lista.filter((e) => cabe(e) && !mapa[e.id]?.feito);
       }
     } catch (e) { D.atr = []; }
     opts.onChange?.(contagem());
